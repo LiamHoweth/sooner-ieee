@@ -8,10 +8,10 @@ import { api, ApiError, session } from '@/lib/api';
 
 import { type AdminInvite, type AdminUser, formatDateTime } from './types';
 
-export function AdminLogin({ onSignedIn }: { onSignedIn: (admin: AdminUser) => void }) {
+export function AdminLogin({ onSignedIn, notice }: { onSignedIn: (admin: AdminUser) => void; notice?: string }) {
   const [mode, setMode] = useState<'login' | 'forgot'>('login');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(notice ? { tone: 'error', text: notice } : null);
 
   async function signIn(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -240,7 +240,16 @@ export function AdminInviteAccept({ token, onSignedIn, onCancel }: { token: stri
               </label>
               <label>
                 <span>Gmail (for password resets and inbox alerts)</span>
-                <input name="email" type="email" required maxLength={200} defaultValue={state.invite.email} autoComplete="email" />
+                {/* An invite made for one address can only be used with that address. */}
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={200}
+                  defaultValue={state.invite.email}
+                  readOnly={Boolean(state.invite.email)}
+                  autoComplete="email"
+                />
               </label>
               <label>
                 <span>Password (12+ characters)</span>

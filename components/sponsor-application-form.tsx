@@ -202,7 +202,7 @@ export function SponsorApplicationForm() {
           {status.kind === 'sending' ? 'Sending…' : 'Send application'}
         </button>
         <p aria-live="polite" className={status.kind === 'error' ? 'apply-error' : 'apply-note'}>
-          {status.kind === 'error' ? status.message : 'We only use your details to reply about sponsorship.'}
+          {status.kind === 'error' ? status.message : 'We only use your details to reply about sponsorship. Declined applications are deleted after two years.'}
         </p>
       </div>
     </form>

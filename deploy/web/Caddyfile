@@ -13,7 +13,7 @@
 	}
 }
 
-:{$PORT:80} {
+:{$PORT:8080} {
 	log {
 		format json
 	}
@@ -27,10 +27,15 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "SAMEORIGIN"
-		# The API, uploaded images, the Google Calendar embed and YouTube/Vimeo post videos are
-		# all https://, so they are allowed by scheme. No inline-script removal: Vinext inlines its
-		# bootstrap scripts.
-		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; connect-src 'self' https:; media-src 'self' https:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'"
+		# Browsers remember to use HTTPS for a year, so a first visit on campus Wi-Fi can't be downgraded.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		# Only this site, the API (NEXT_PUBLIC_API_URL, a Railway service variable), the Google
+		# Calendar embed and YouTube/Vimeo players. Scripts are narrowed further by the per-page
+		# <meta> policy that scripts/csp.mjs adds at build time ('self' plus hashes of each page's
+		# inline scripts); 'unsafe-inline' here only matters to browsers that ignore that tag.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$NEXT_PUBLIC_API_URL}; font-src 'self' data:; connect-src 'self' {$NEXT_PUBLIC_API_URL}; media-src 'self' {$NEXT_PUBLIC_API_URL}; frame-src https://calendar.google.com https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
 		-Server
 	}
 
@@ -54,8 +59,12 @@
 		hide .git .env*
 	}
 
-	handle_errors {
-		rewrite * /{err.status_code}.html
+	# Only 404.html exists; other errors get a plain status line.
+	handle_errors 404 {
+		rewrite * /404.html
 		file_server
+	}
+	handle_errors {
+		respond "{err.status_code} {err.status_text}"
 	}
 }

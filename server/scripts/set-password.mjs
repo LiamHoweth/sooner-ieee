@@ -1,11 +1,12 @@
 // Emergency password reset for an existing admin, run where the database lives.
 // Railway: `railway ssh` into the API service, then: npm run set-password -- <username>
 // It can also promote the account to owner: npm run set-password -- <username> --owner
-import { randomBytes, scrypt } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { stdin, stdout } from 'node:process';
+
+import { hashPassword } from './password-hash.mjs';
 
 const [username, flag] = process.argv.slice(2);
 if (!username) {
@@ -56,7 +57,7 @@ async function prompt(question) {
 }
 
 const db = new DatabaseSync(file);
-const admin = db.prepare('SELECT id, username FROM admins WHERE username = ? OR email = ?').get(username.toLowerCase(), username.toLowerCase());
+const admin = db.prepare('SELECT id, username, disabled_at FROM admins WHERE username = ? OR email = ?').get(username.toLowerCase(), username.toLowerCase());
 if (!admin) {
   console.error(`No admin named ${username}.`);
   process.exit(1);
@@ -66,17 +67,11 @@ if (password.length < 12 || password !== (await prompt('Repeat it: '))) {
   console.error('Passwords must match and be at least 12 characters.');
   process.exit(1);
 }
-const salt = randomBytes(32);
-const key = await new Promise((resolve, reject) =>
-  scrypt(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? reject(e) : resolve(k))),
-);
 const stamp = new Date().toISOString();
-db.prepare('UPDATE admins SET password_hash = ?, disabled_at = NULL, updated_at = ? WHERE id = ?').run(
-  `scrypt-v1$${salt.toString('base64url')}$${key.toString('base64url')}`,
-  stamp,
-  admin.id,
-);
+db.prepare('UPDATE admins SET password_hash = ?, disabled_at = NULL, updated_at = ? WHERE id = ?').run(await hashPassword(password), stamp, admin.id);
 if (flag === '--owner') db.prepare("UPDATE admins SET role = 'owner' WHERE id = ?").run(admin.id);
 db.prepare('DELETE FROM sessions WHERE admin_id = ?').run(admin.id);
+db.prepare('DELETE FROM password_resets WHERE admin_id = ?').run(admin.id);
 db.prepare('INSERT INTO audit_log (admin_id, action, target, created_at) VALUES (NULL, ?, ?, ?)').run('emergency-password-reset', admin.username, stamp);
 console.log(`Password updated for ${admin.username}${flag === '--owner' ? ' (now an owner)' : ''}.`);
+if (admin.disabled_at) console.log('This account was disabled. It is enabled again.');

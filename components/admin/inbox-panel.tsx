@@ -136,14 +136,17 @@ export function InboxPanel({ isOwner, onChange }: { isOwner: boolean; onChange: 
             for every officer.
           </p>
         </div>
-        <button type="button" className="button button-outline" onClick={() =>
-            void downloadFile('/api/admin/sponsor-applications.csv', 'sponsor-applications.csv').catch((problem: unknown) =>
-              setNotice({ tone: 'error', text: problem instanceof ApiError ? problem.message : 'Could not export applications.' }),
-            )
-          }>
-          <Download aria-hidden="true" />
-          Export applications (CSV)
-        </button>
+        {/* Owners only: the CSV is a bulk copy of sponsors' contact details. */}
+        {isOwner && (
+          <button type="button" className="button button-outline" onClick={() =>
+              void downloadFile('/api/admin/sponsor-applications.csv', 'sponsor-applications.csv').catch((problem: unknown) =>
+                setNotice({ tone: 'error', text: problem instanceof ApiError ? problem.message : 'Could not export applications.' }),
+              )
+            }>
+            <Download aria-hidden="true" />
+            Export applications (CSV)
+          </button>
+        )}
       </header>
       <div className="admin-inbox-filters">
         <div className="admin-tabs-inline" role="toolbar" aria-label="Open or archived">

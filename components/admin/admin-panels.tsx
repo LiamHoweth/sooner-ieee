@@ -412,19 +412,24 @@ function InvitesCard() {
 
 export function AccountPanel({ me, onUpdated }: { me: AdminUser; onUpdated: (admin: AdminUser) => void }) {
   const [notice, setNotice] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
+  const [email, setEmail] = useState(me.email);
+  // Changing the email (where reset links go) needs the current password.
+  const emailChanged = email.trim().toLowerCase() !== me.email;
   const activity = useLoad<{ activity: { action: string; target: string; created_at: string; display_name: string | null }[] }>('/api/admin/activity');
 
   async function saveProfile(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       const { admin } = await api<{ admin: AdminUser }>('/api/auth/me', {
         method: 'PATCH',
         auth: true,
-        body: { displayName: form.get('displayName'), email: form.get('email') },
+        body: { displayName: form.get('displayName'), email: form.get('email'), ...(emailChanged ? { password: form.get('password') } : {}) },
       });
       onUpdated(admin);
-      setNotice({ tone: 'info', text: 'Profile saved.' });
+      setEmail(admin.email);
+      setNotice({ tone: 'info', text: emailChanged ? 'Profile saved. We sent a note to your old email address.' : 'Profile saved.' });
     } catch (problem) {
       setNotice({ tone: 'error', text: problem instanceof ApiError ? problem.message : 'Could not save.' });
     }
@@ -469,8 +474,14 @@ export function AccountPanel({ me, onUpdated }: { me: AdminUser; onUpdated: (adm
           </label>
           <label>
             <span>Gmail (for password resets and inbox alerts)</span>
-            <input name="email" type="email" defaultValue={me.email} required maxLength={200} />
+            <input name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={200} />
           </label>
+          {emailChanged && (
+            <label>
+              <span>Current password (needed to change your email)</span>
+              <input name="password" type="password" required autoComplete="current-password" />
+            </label>
+          )}
           <button className="button button-crimson" type="submit">
             Save profile
           </button>

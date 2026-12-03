@@ -6,6 +6,7 @@ import { Readable } from 'node:stream';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
+import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
@@ -13,12 +14,16 @@ import {
   type Admin,
   adminForToken,
   allow,
+  cancelResets,
+  checkLogin,
+  clearThrottle,
   endAllSessions,
   findAdminByLogin,
   getAdmin,
   hashPassword,
+  hit,
+  limited,
   listAdmins,
-  login,
   logout,
   newToken,
   passwordProblem,
@@ -30,6 +35,7 @@ import type { Config } from './config.js';
 import { audit, type Db, now } from './db.js';
 import { createInvite, INVITE_DAYS, inviteSchema, listPendingInvites, pendingInvite, revokeInvite, useInvite } from './invites.js';
 import type { Mailer } from './mail.js';
+import { ipBucket } from './net.js';
 import { deleteMessage, listMessages, messageSchema, messageUpdateSchema, saveMessage, unreadMessages, updateMessage } from './messages.js';
 import {
   deletePost,
@@ -77,6 +83,31 @@ const newAdminSchema = z.object({
   password: z.string(),
 });
 
+/** Most JSON bodies are a few hundred bytes; routes that need more set their own limit. */
+const smallBody = bodyLimit({ maxSize: 16 * 1024 });
+
+// Sign-in throttles. Failures count per account from one address (so a stranger can't lock an
+// officer out everywhere) and, more loosely, per account from everywhere (so a botnet can't
+// guess forever). Successful sign-ins don't count.
+const LOGIN_WINDOW = 15 * 60;
+const LOGIN_FAILS_PER_ADDRESS = 10;
+const LOGIN_FAILS_PER_ACCOUNT_HOUR = 50;
+const ALERTS_PER_HOUR = 30;
+const UPLOADS_PER_DAY = 150;
+const UPLOAD_BYTES_PER_DAY = 500 * 1024 * 1024;
+
+/** A whole-number query parameter clamped to [min, max], or the fallback when missing or not a number. */
+function intParam(value: string | undefined, fallback: number, min: number, max: number) {
+  const parsed = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(parsed) ? Math.min(Math.max(parsed, min), max) : fallback;
+}
+
+/** A positive pixel size from the upload form, or null. */
+function pixelSize(value: unknown) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= 20000 ? parsed : undefined;
+}
+
 const inviteTokenSchema = z.object({ token: z.string().min(20).max(200) });
 
 const acceptInviteSchema = inviteTokenSchema.extend({
@@ -107,14 +138,26 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
   // defaults to the chapter inbox (ieee@ou.edu).
   const alertRecipients = () => config.notifyEmails;
 
+  // The rate-limit bucket for this request's client (see ipBucket for IPv6).
   const clientIp = (c: Context) => {
     if (config.trustProxy) {
-      // Use the last hop: the address Railway's proxy saw. Earlier entries are client-supplied.
-      const forwarded = c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim();
-      if (forwarded) return forwarded;
+      // Railway documents X-Real-IP as the client address. Fall back to the last X-Forwarded-For
+      // hop, the one the proxy appended; earlier entries are client-supplied.
+      const forwarded = c.req.header('x-real-ip')?.trim() || c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim();
+      if (forwarded) return ipBucket(forwarded);
     }
     const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming;
-    return incoming?.socket?.remoteAddress ?? 'unknown';
+    return ipBucket(incoming?.socket?.remoteAddress ?? 'unknown');
+  };
+
+  // Form alerts share one hourly budget, so a flood of submissions can't use up the mail quota
+  // that password resets and invites also need. Everything is still saved to the inbox.
+  const sendAlert = (subject: string, text: string, replyTo: string) => {
+    if (!allow(db, 'alerts:hour', ALERTS_PER_HOUR, 3600)) {
+      console.warn('[mail] alert skipped: hourly alert limit reached');
+      return;
+    }
+    void mailer.send(alertRecipients(), subject, text, { replyTo });
   };
 
   const readJson = async (c: Context): Promise<{ body: unknown } | { error: Response }> => {
@@ -162,8 +205,8 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
   });
 
   app.get('/api/posts', (c) => {
-    const limit = Math.min(Math.max(Number(c.req.query('limit') || 12), 1), 50);
-    const offset = Math.max(Number(c.req.query('offset') || 0), 0);
+    const limit = intParam(c.req.query('limit'), 12, 1, 50);
+    const offset = intParam(c.req.query('offset'), 0, 0, 100000);
     const category = c.req.query('category') || undefined;
     const posts = listPublished(db, limit, offset, category).map((row) => serializePost(row, uploadUrl));
     c.header('Cache-Control', 'public, max-age=30');
@@ -199,13 +242,12 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     const input = parsed.data;
     if (input.fax) return c.json({ ok: true }); // honeypot: pretend success, store nothing
     const id = saveApplication(db, input);
-    void mailer.send(
-      alertRecipients(),
+    sendAlert(
       `New sponsor application: ${input.organization}`,
       `${input.contactName} <${input.email}> from ${input.organization} applied to sponsor IEEE Sooners.\n\n` +
         `Interests: ${input.interests.join(', ') || 'not specified'}\nLevel: ${input.budget || 'not specified'}\n` +
         `Timeline: ${input.timeline || 'not specified'}\n\n${input.message}\n\nReview it in the admin area: ${config.adminUrl}`,
-      { replyTo: input.email },
+      input.email,
     );
     return c.json({ ok: true, id }, 201);
   });
@@ -224,12 +266,11 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     if ('error' in parsed) return parsed.error;
     const input = parsed.data;
     saveMessage(db, input);
-    void mailer.send(
-      alertRecipients(),
+    sendAlert(
       `New ${input.topic.toLowerCase()} message: ${input.name}`,
       `${input.name} <${input.email}>${input.organization ? ` from ${input.organization}` : ''} sent a message through the contact form.\n\n` +
         `Topic: ${input.topic}\n\n${input.message}\n\nReply to this email to answer them, then archive it in the admin inbox: ${config.adminUrl}`,
-      { replyTo: input.email },
+      input.email,
     );
     return c.json({ ok: true }, 201);
   });
@@ -240,12 +281,26 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     if ('error' in parsed) return parsed.error;
     const { login: name, password, remember } = parsed.data;
     const ip = clientIp(c);
-    if (!allow(db, `login-ip:${ip}`, 30, 900) || !allow(db, `login-user:${name.toLowerCase()}`, 10, 900)) {
+    // Key per account (by id, so username and email share one budget), or per typed name for unknown accounts.
+    const account = findAdminByLogin(db, name)?.id ?? `name:${name.toLowerCase()}`;
+    const fromHere = `login-fail:${account}:${ip}`;
+    const everywhere = `login-fail:${account}`;
+    if (
+      !allow(db, `login-ip:${ip}`, 30, LOGIN_WINDOW) ||
+      limited(db, fromHere, LOGIN_FAILS_PER_ADDRESS, LOGIN_WINDOW) ||
+      limited(db, everywhere, LOGIN_FAILS_PER_ACCOUNT_HOUR, 3600)
+    ) {
       return c.json({ error: 'Too many sign-in attempts. Wait 15 minutes and try again.' }, 429);
     }
-    const session = await login(db, name, password, remember, c.req.header('user-agent') ?? '');
-    if (!session) return c.json({ error: 'That username or password is not right.' }, 401);
-    return c.json(session);
+    const admin = await checkLogin(db, name, password);
+    if (!admin) {
+      hit(db, fromHere, LOGIN_WINDOW);
+      hit(db, everywhere, 3600);
+      return c.json({ error: 'That username or password is not right.' }, 401);
+    }
+    clearThrottle(db, fromHere);
+    audit(db, admin.id, 'login');
+    return c.json(startSession(db, admin.id, remember, c.req.header('user-agent') ?? ''));
   });
 
   app.post('/api/auth/forgot', bodyLimit({ maxSize: 8 * 1024 }), async (c) => {
@@ -261,6 +316,8 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     if (!mailer.enabled || !allow(db, `forgot:${clientIp(c)}`, 5, 3600)) return generic;
     const admin = findAdminByLogin(db, parsed.data.login);
     if (!admin || admin.disabled_at) return generic;
+    // One live link at a time: a new request cancels older ones.
+    cancelResets(db, admin.id);
     const token = newToken();
     db.prepare('INSERT INTO password_resets (token_hash, admin_id, expires_at) VALUES (?, ?, ?)').run(
       sha256(token),
@@ -281,10 +338,15 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     if ('error' in parsed) return parsed.error;
     const problem = passwordProblem(parsed.data.password);
     if (problem) return c.json({ error: problem }, 400);
-    const row = db
-      .prepare('SELECT admin_id, expires_at, used_at FROM password_resets WHERE token_hash = ?')
-      .get(sha256(parsed.data.token)) as { admin_id: number; expires_at: string; used_at: string | null } | undefined;
-    if (!row || row.used_at || Date.parse(row.expires_at) < Date.now()) {
+    if (!allow(db, `reset:${clientIp(c)}`, 20, 900)) return c.json({ error: 'Too many attempts. Wait 15 minutes and try again.' }, 429);
+    const tokenHash = sha256(parsed.data.token);
+    const row = db.prepare('SELECT admin_id FROM password_resets WHERE token_hash = ?').get(tokenHash) as { admin_id: number } | undefined;
+    // Burn the link before the slow hash, in one statement, so two requests can't both use it.
+    const burned = db
+      .prepare('UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?')
+      .run(now(), tokenHash, now()).changes;
+    const target = row ? getAdmin(db, row.admin_id) : undefined;
+    if (!row || burned !== 1 || !target || target.disabled_at) {
       return c.json({ error: 'That reset link has expired. Ask for a new one.' }, 400);
     }
     db.prepare('UPDATE admins SET password_hash = ?, updated_at = ? WHERE id = ?').run(
@@ -292,7 +354,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
       now(),
       row.admin_id,
     );
-    db.prepare('UPDATE password_resets SET used_at = ? WHERE token_hash = ?').run(now(), sha256(parsed.data.token));
+    cancelResets(db, row.admin_id);
     endAllSessions(db, row.admin_id);
     audit(db, row.admin_id, 'password-reset');
     return c.json({ ok: true });
@@ -317,7 +379,12 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     const input = parsed.data;
     const problem = passwordProblem(input.password);
     if (problem) return c.json({ error: problem, field: 'password' }, 400);
-    if (!pendingInvite(db, input.token)) return inviteGone(c);
+    const preview = pendingInvite(db, input.token);
+    if (!preview) return inviteGone(c);
+    // An invite made for a specific address can only create an account with that address.
+    if (preview.email && preview.email !== input.email) {
+      return c.json({ error: `This invite is for ${preview.email}. Use that address, or ask an owner for a new invite.`, field: 'email' }, 400);
+    }
     const passwordHash = await hashPassword(input.password);
     // Re-check inside one transaction so two tabs can't both use the same link.
     db.exec('BEGIN IMMEDIATE');
@@ -364,10 +431,27 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
 
   app.get('/api/auth/me', (c) => c.json({ admin: c.get('admin'), emailEnabled: mailer.enabled }));
 
-  app.patch('/api/auth/me', async (c) => {
-    const parsed = await parse(c, z.object({ displayName: z.string().trim().min(1).max(80), email: z.string().trim().toLowerCase().email().max(200) }));
+  app.patch('/api/auth/me', smallBody, async (c) => {
+    const parsed = await parse(
+      c,
+      z.object({
+        displayName: z.string().trim().min(1).max(80),
+        email: z.string().trim().toLowerCase().email().max(200),
+        password: z.string().max(1024).optional(),
+      }),
+    );
     if ('error' in parsed) return parsed.error;
     const admin = c.get('admin');
+    const emailChanged = parsed.data.email !== admin.email;
+    if (emailChanged) {
+      // The email is where reset links go, so changing it needs the password: a stolen session
+      // alone must not be enough to take the account over.
+      if (!allow(db, `pwcheck:${admin.id}`, 10, 900)) return c.json({ error: 'Too many attempts. Wait 15 minutes and try again.' }, 429);
+      const row = db.prepare('SELECT password_hash FROM admins WHERE id = ?').get(admin.id) as { password_hash: string };
+      if (!parsed.data.password || !(await verifyPassword(parsed.data.password, row.password_hash))) {
+        return c.json({ error: 'Enter your current password to change your email.', field: 'password' }, 400);
+      }
+    }
     try {
       db.prepare('UPDATE admins SET display_name = ?, email = ?, updated_at = ? WHERE id = ?').run(
         parsed.data.displayName,
@@ -378,6 +462,16 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     } catch {
       return c.json({ error: 'Another admin already uses that email.' }, 409);
     }
+    if (emailChanged) {
+      cancelResets(db, admin.id);
+      audit(db, admin.id, 'email-changed');
+      void mailer.send(
+        [admin.email],
+        'Your IEEE Sooners admin email was changed',
+        `Hi ${admin.display_name},\n\nThe email on your IEEE Sooners admin account (@${admin.username}) was changed to ${parsed.data.email}.\n\n` +
+          `If you didn't do this, tell a site owner straight away so they can disable the account.`,
+      );
+    }
     return c.json({ admin: getAdmin(db, admin.id) });
   });
 
@@ -386,10 +480,11 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     return c.json({ ok: true });
   });
 
-  app.post('/api/auth/password', async (c) => {
+  app.post('/api/auth/password', smallBody, async (c) => {
     const parsed = await parse(c, z.object({ current: z.string().max(1024), next: z.string() }));
     if ('error' in parsed) return parsed.error;
     const admin = c.get('admin');
+    if (!allow(db, `pwcheck:${admin.id}`, 10, 900)) return c.json({ error: 'Too many attempts. Wait 15 minutes and try again.' }, 429);
     const row = db.prepare('SELECT password_hash FROM admins WHERE id = ?').get(admin.id) as { password_hash: string };
     if (!(await verifyPassword(parsed.data.current, row.password_hash))) {
       return c.json({ error: 'Your current password is not right.' }, 400);
@@ -399,6 +494,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     db.prepare('UPDATE admins SET password_hash = ?, updated_at = ? WHERE id = ?').run(await hashPassword(parsed.data.next), now(), admin.id);
     // Sign out other devices, keep this one.
     db.prepare('DELETE FROM sessions WHERE admin_id = ? AND token_hash != ?').run(admin.id, sha256(c.get('token')));
+    cancelResets(db, admin.id);
     audit(db, admin.id, 'password-changed');
     return c.json({ ok: true });
   });
@@ -439,8 +535,15 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     const form = await c.req.formData().catch(() => null);
     const file = form?.get('file');
     if (!(file instanceof File)) return c.json({ error: 'Choose an image to upload.' }, 400);
+    // A daily cap per officer, so one account can't fill the volume the database also lives on.
+    const today = db
+      .prepare('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM uploads WHERE uploaded_by = ? AND created_at > ?')
+      .get(c.get('admin').id, new Date(Date.now() - 24 * 3600 * 1000).toISOString()) as { n: number; bytes: number };
+    if (today.n >= UPLOADS_PER_DAY || today.bytes + file.size > UPLOAD_BYTES_PER_DAY) {
+      return c.json({ error: 'That is the upload limit for today. Try again tomorrow, or reuse photos from the library.' }, 429);
+    }
     const bytes = Buffer.from(await file.arrayBuffer());
-    const dims = { width: Number(form?.get('width')) || undefined, height: Number(form?.get('height')) || undefined };
+    const dims = { width: pixelSize(form?.get('width')), height: pixelSize(form?.get('height')) };
     const saved = saveUpload(db, config.dataDir, bytes, file.name, c.get('admin').id, dims);
     if ('error' in saved) return c.json({ error: saved.error }, 400);
     audit(db, c.get('admin').id, 'upload', saved.id);
@@ -465,13 +568,17 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
   // ---------------------------------------------------- sponsor applications
   app.get('/api/admin/sponsor-applications', (c) => c.json({ applications: listApplications(db) }));
 
+  // The CSV is a bulk copy of contact details, so (like the JSON export) it's owner-only.
   app.get('/api/admin/sponsor-applications.csv', (c) => {
+    const denied = ownerOnly(c);
+    if (denied) return denied;
+    audit(db, c.get('admin').id, 'applications-exported');
     c.header('Content-Type', 'text/csv; charset=utf-8');
     c.header('Content-Disposition', `attachment; filename="sponsor-applications-${now().slice(0, 10)}.csv"`);
     return c.body(applicationsCsv(db));
   });
 
-  app.patch('/api/admin/sponsor-applications/:id', async (c) => {
+  app.patch('/api/admin/sponsor-applications/:id', smallBody, async (c) => {
     const parsed = await parse(c, applicationUpdateSchema);
     if ('error' in parsed) return parsed.error;
     const updated = updateApplication(db, Number(c.req.param('id')), parsed.data);
@@ -495,7 +602,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     return c.json({ messages: listMessages(db, filter), unread: unreadMessages(db) });
   });
 
-  app.patch('/api/admin/messages/:id', async (c) => {
+  app.patch('/api/admin/messages/:id', smallBody, async (c) => {
     const parsed = await parse(c, messageUpdateSchema);
     if ('error' in parsed) return parsed.error;
     const updated = updateMessage(db, Number(c.req.param('id')), parsed.data, c.get('admin').id);
@@ -537,8 +644,10 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     const input = parsed.data;
     const me = c.get('admin');
     const { token, invite } = createInvite(db, input, me.id);
+    // The token goes in the #fragment, which browsers never send to the server, so it stays out
+    // of access logs.
     const link = new URL(config.adminUrl);
-    link.searchParams.set('invite', token);
+    link.hash = `invite=${token}`;
     const url = link.toString();
     // Only report emailed when the send actually went through; the link is returned either way.
     let emailed = false;
@@ -564,7 +673,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     return c.json({ ok: true });
   });
 
-  app.post('/api/admin/users', async (c) => {
+  app.post('/api/admin/users', smallBody, async (c) => {
     const denied = ownerOnly(c);
     if (denied) return denied;
     const parsed = await parse(c, newAdminSchema);
@@ -586,32 +695,39 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     }
   });
 
-  app.patch('/api/admin/users/:id', async (c) => {
+  app.patch('/api/admin/users/:id', smallBody, async (c) => {
     const denied = ownerOnly(c);
     if (denied) return denied;
     const parsed = await parse(c, adminUpdateSchema);
     if ('error' in parsed) return parsed.error;
     const id = Number(c.req.param('id'));
-    const target = getAdmin(db, id);
-    if (!target) return c.json({ error: 'Admin not found.' }, 404);
     const update = parsed.data;
     const me = c.get('admin');
-
-    const owners = listAdmins(db).filter((admin) => admin.role === 'owner' && !admin.disabled_at);
-    const losingOwner = target.role === 'owner' && (update.role === 'admin' || update.disabled === true);
-    if (losingOwner && owners.length <= 1) {
-      return c.json({ error: 'Keep at least one active owner. Promote someone else first.' }, 400);
-    }
     if (id === me.id && update.disabled) return c.json({ error: 'You cannot disable your own account.' }, 400);
     if (update.password !== undefined) {
       const problem = passwordProblem(update.password);
       if (problem) return c.json({ error: problem, field: 'password' }, 400);
     }
+    // Hash first: the slow part must not run inside the transaction below.
+    const passwordHash = update.password !== undefined ? await hashPassword(update.password) : null;
 
+    // Check and update in one transaction, so two owners demoting each other at once can't
+    // leave the site with no owner.
+    db.exec('BEGIN IMMEDIATE');
+    let target: Admin | undefined;
     try {
-      db.prepare(
-        `UPDATE admins SET display_name = ?, email = ?, role = ?, disabled_at = ?, updated_at = ? WHERE id = ?`,
-      ).run(
+      target = getAdmin(db, id);
+      if (!target) {
+        db.exec('ROLLBACK');
+        return c.json({ error: 'Admin not found.' }, 404);
+      }
+      const owners = listAdmins(db).filter((admin) => admin.role === 'owner' && !admin.disabled_at);
+      const losingOwner = target.role === 'owner' && !target.disabled_at && (update.role === 'admin' || update.disabled === true);
+      if (losingOwner && owners.length <= 1) {
+        db.exec('ROLLBACK');
+        return c.json({ error: 'Keep at least one active owner. Promote someone else first.' }, 400);
+      }
+      db.prepare(`UPDATE admins SET display_name = ?, email = ?, role = ?, disabled_at = ?, updated_at = ? WHERE id = ?`).run(
         update.displayName ?? target.display_name,
         update.email ?? target.email,
         update.role ?? target.role,
@@ -619,13 +735,18 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
         now(),
         id,
       );
+      if (passwordHash) db.prepare('UPDATE admins SET password_hash = ? WHERE id = ?').run(passwordHash, id);
+      // Someone who loses owner rights shouldn't leave owner-made invites behind them.
+      if (losingOwner) {
+        db.prepare('UPDATE admin_invites SET revoked_at = ? WHERE created_by = ? AND used_at IS NULL AND revoked_at IS NULL').run(now(), id);
+      }
+      db.exec('COMMIT');
     } catch {
+      db.exec('ROLLBACK');
       return c.json({ error: 'Another admin already uses that email.' }, 409);
     }
-    if (update.password !== undefined) {
-      db.prepare('UPDATE admins SET password_hash = ? WHERE id = ?').run(await hashPassword(update.password), id);
-    }
-    if (update.disabled || update.password !== undefined) endAllSessions(db, id);
+    if (update.disabled || passwordHash) endAllSessions(db, id);
+    if (update.disabled || passwordHash || (update.email && update.email !== target.email)) cancelResets(db, id);
     audit(db, me.id, 'admin-updated', target.username);
     return c.json({ admin: getAdmin(db, id) });
   });
@@ -678,6 +799,8 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
 
   app.notFound((c) => c.json({ error: 'Not found.' }, 404));
   app.onError((error, c) => {
+    // Expected refusals from middleware (for example 413 from bodyLimit) keep their status.
+    if (error instanceof HTTPException) return c.json({ error: error.status === 413 ? 'That request is too large.' : error.message || 'Request refused.' }, error.status);
     console.error('[api]', error);
     return c.json({ error: 'Something went wrong on the server.' }, 500);
   });

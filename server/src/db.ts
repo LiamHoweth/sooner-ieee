@@ -185,3 +185,18 @@ export function audit(db: Db, adminId: number | null, action: string, target = '
     now(),
   );
 }
+
+/**
+ * Deletes contact messages archived, and sponsor applications declined, more than `months` ago.
+ * Open messages and other applications are kept however old they are. 0 keeps everything.
+ */
+export function purgeOldInbox(db: Db, months: number) {
+  if (months <= 0) return { messages: 0, applications: 0 };
+  const cutoff = new Date();
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
+  const stamp = cutoff.toISOString();
+  return {
+    messages: Number(db.prepare('DELETE FROM contact_messages WHERE archived_at IS NOT NULL AND archived_at < ?').run(stamp).changes),
+    applications: Number(db.prepare("DELETE FROM sponsor_applications WHERE status = 'declined' AND updated_at < ?").run(stamp).changes),
+  };
+}

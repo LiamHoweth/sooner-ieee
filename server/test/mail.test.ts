@@ -46,6 +46,8 @@ describe('mail config', () => {
   it('ignores a relay without a URL or with a short secret', () => {
     assert.equal(loadConfig({ DATA_DIR: 'unused', MAIL_RELAY_SECRET: SECRET } as NodeJS.ProcessEnv).mailRelay, null);
     assert.equal(loadConfig({ DATA_DIR: 'unused', MAIL_RELAY_URL: relayUrl, MAIL_RELAY_SECRET: 'short' } as NodeJS.ProcessEnv).mailRelay, null);
+    // The secret would travel in the clear.
+    assert.equal(loadConfig({ DATA_DIR: 'unused', MAIL_RELAY_URL: 'http://relay.example/exec', MAIL_RELAY_SECRET: SECRET } as NodeJS.ProcessEnv).mailRelay, null);
     assert.equal(createMailer(loadConfig({ DATA_DIR: 'unused' } as NodeJS.ProcessEnv)).enabled, false);
   });
 });

@@ -19,6 +19,8 @@ export type Config = {
   mailRelay: { url: string; secret: string } | null;
   notifyEmails: string[];
   trustProxy: boolean;
+  /** Archived contact messages and declined sponsor applications are deleted after this many months (0 = keep). */
+  retentionMonths: number;
 };
 
 /** The chapter's shared inbox: the default address for form alerts. */
@@ -63,7 +65,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // Railway's Hobby plan blocks SMTP, so production email goes through an HTTPS relay.
   const relayUrl = env.MAIL_RELAY_URL?.trim() ?? '';
   const relaySecret = env.MAIL_RELAY_SECRET?.trim() ?? '';
-  const mailRelay = /^https?:\/\//i.test(relayUrl) && relaySecret.length >= 16 ? { url: relayUrl, secret: relaySecret } : null;
+  // HTTPS only, since the shared secret travels in the request body (plain http only to this machine, for tests).
+  const mailRelay = /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/i.test(relayUrl) && relaySecret.length >= 16 ? { url: relayUrl, secret: relaySecret } : null;
 
   return {
     port: Number(env.PORT || 8080),
@@ -78,8 +81,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mailRelay,
     // Sponsor-application and contact-message alerts go to the chapter inbox unless overridden.
     notifyEmails: list(env.NOTIFY_EMAILS || CHAPTER_EMAIL),
-    // Behind Railway's single edge proxy, the client address is the LAST X-Forwarded-For hop
-    // (the one the proxy appended); earlier entries come from the client and can be forged.
-    trustProxy: env.TRUST_PROXY !== 'false',
+    // Only trust forwarding headers behind a known proxy. Railway sets RAILWAY_ENVIRONMENT_ID (and
+    // friends) and documents X-Real-IP as the client address. Anywhere else the headers can be
+    // forged, so the socket address is used unless TRUST_PROXY=true.
+    trustProxy:
+      env.TRUST_PROXY === 'true' ||
+      (env.TRUST_PROXY !== 'false' && Boolean(env.RAILWAY_ENVIRONMENT_ID || env.RAILWAY_ENVIRONMENT_NAME || env.RAILWAY_ENVIRONMENT)),
+    retentionMonths: env.RETENTION_MONTHS === undefined || env.RETENTION_MONTHS === '' ? 24 : Math.max(0, Math.floor(Number(env.RETENTION_MONTHS)) || 0),
   };
 }

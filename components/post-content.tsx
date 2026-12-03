@@ -1,7 +1,7 @@
 import { ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
 import { Fragment } from 'react';
 
-import { type Block, formatPostDate, type Post, videoEmbedUrl } from '@/lib/posts';
+import { type Block, formatPostDate, isSafeHref, type Post, safeImageUrl, videoEmbedUrl } from '@/lib/posts';
 import { type Inline, parseRichText } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
 
@@ -80,21 +80,24 @@ export function PostBlock({ block }: { block: Block }) {
       return block.level === 2 ? <h2 className="pb-heading">{block.text}</h2> : <h3 className="pb-subheading">{block.text}</h3>;
     case 'text':
       return <RichText text={block.text} />;
-    case 'image':
-      if (!block.url) return null;
+    case 'image': {
+      // Addresses are re-checked here, not only when saved, in case stored data was tampered with.
+      const src = safeImageUrl(block.url);
+      if (!src) return null;
       return (
         <figure className={`pb-image pb-image-${block.width}`} data-reveal>
-          <img src={block.url} alt={block.alt} loading="lazy" />
+          <img src={src} alt={block.alt} loading="lazy" />
           {block.caption && <figcaption>{block.caption}</figcaption>}
         </figure>
       );
+    }
     case 'gallery':
       return (
         <div className={`pb-gallery pb-gallery-${block.layout}`} data-reveal>
           {block.images
-            .filter((image) => image.url)
+            .filter((image) => safeImageUrl(image.url))
             .map((image) => (
-              <img key={image.uploadId} src={image.url} alt={image.alt} loading="lazy" />
+              <img key={image.uploadId} src={safeImageUrl(image.url)} alt={image.alt} loading="lazy" />
             ))}
         </div>
       );
@@ -106,6 +109,7 @@ export function PostBlock({ block }: { block: Block }) {
         </blockquote>
       );
     case 'button': {
+      if (!isSafeHref(block.url)) return null;
       const external = block.url.startsWith('https://');
       return (
         <p className="pb-button">
@@ -133,7 +137,14 @@ export function PostBlock({ block }: { block: Block }) {
       return (
         <figure className="pb-video" data-reveal>
           <div className="pb-video-frame">
-            <iframe src={src} title={block.caption || 'Video'} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" />
+            <iframe
+              src={src}
+              title={block.caption || 'Video'}
+              loading="lazy"
+              allow="encrypted-media; picture-in-picture; fullscreen"
+              referrerPolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+            />
           </div>
           {block.caption && <figcaption>{block.caption}</figcaption>}
         </figure>
@@ -167,7 +178,7 @@ export function PostBlock({ block }: { block: Block }) {
               </span>
             )}
           </p>
-          {block.url && (
+          {block.url && isSafeHref(block.url) && (
             <a className="button button-light" href={block.url} target="_blank" rel="noreferrer">
               Details
               <ArrowUpRight aria-hidden="true" />
@@ -201,9 +212,9 @@ export function PostArticle({ post }: { post: Pick<Post, 'title' | 'summary' | '
           </p>
         </div>
       </header>
-      {post.cover?.url && (
+      {post.cover && safeImageUrl(post.cover.url) && (
         <div className="site-container">
-          <img className="post-cover" src={post.cover.url} alt={post.cover.alt} />
+          <img className="post-cover" src={safeImageUrl(post.cover.url)} alt={post.cover.alt} />
         </div>
       )}
       <div className="site-container post-body">

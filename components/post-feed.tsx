@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { ChapterLogo } from '@/components/chapter-logo';
 import { api, apiConfigured } from '@/lib/api';
 import { socialLinks } from '@/lib/chapter-content';
-import { CATEGORIES, formatPostDate, type Post } from '@/lib/posts';
+import { CATEGORIES, formatPostDate, type Post, safeImageUrl } from '@/lib/posts';
 import { sitePath } from '@/lib/site-path';
 
 const discord = socialLinks.find((link) => link.label === 'Discord')!;
@@ -42,8 +42,8 @@ function splitFeatured(posts: Post[]) {
 function PostMedia({ post, className }: { post: Post; className: string }) {
   return (
     <div className={className}>
-      {post.cover ? (
-        <img src={post.cover.url} alt={post.cover.alt} loading="lazy" />
+      {post.cover && safeImageUrl(post.cover.url) ? (
+        <img src={safeImageUrl(post.cover.url)} alt={post.cover.alt} loading="lazy" />
       ) : (
         <div className="post-card-placeholder">
           <ChapterLogo className="post-card-mark" />

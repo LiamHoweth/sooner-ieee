@@ -1,6 +1,6 @@
 # Officer guide: news posts and the inbox
 
-The admin area lives at **/admin.html** on the website. It doesn't appear in the menu. Bookmark it.
+The admin area lives at **/admin** on the website (https://ieee-sooners-web-production.up.railway.app/admin). It doesn't appear in the menu. Bookmark it.
 
 ## Signing in
 
@@ -12,6 +12,10 @@ The admin area lives at **/admin.html** on the website. It doesn't appear in the
 - "Keep me signed in" lasts 30 days on that device. Only use it on your own phone or laptop.
 - Forgot your password? Click **Forgot your password?** for an email link. If email isn't set up,
   ask an owner to reset it.
+- To change the email on your account (where reset links go), enter your current password too. Your
+  old address gets a note about the change. If you get one you didn't expect, tell an owner.
+- 10 wrong passwords from one device locks sign-in there for 15 minutes. Other devices aren't
+  affected.
 
 ## Writing a news post
 
@@ -100,14 +104,17 @@ webmaster has set up email, the officers on the alert list also get an email for
 2. Reply by email, then set the status to **Contacted**.
 3. Use **Officer notes** for anything the next person should know. Notes are private.
 4. Mark it **Accepted** or **Declined** when it's decided. It moves to Archived.
-5. **Export applications (CSV)** downloads every application for a spreadsheet or the treasurer.
+5. Owners can use **Export applications (CSV)** to download every application for a spreadsheet or
+   the treasurer.
 
-Only owners can delete messages or applications.
+Only owners can export or delete messages and applications. Archived messages and declined
+applications are deleted automatically after two years.
 
 ## Adding officers (owners)
 
 1. Go to **Admins → Invite officer**.
-2. Optionally add their name and Gmail, and choose **Admin** or **Owner**.
+2. Optionally add their name and Gmail, and choose **Admin** or **Owner**. If you add a Gmail, the
+   account must be created with that address.
 3. Click **Create invite link**, then **Copy link**. Send it to them privately, for example by text
    or direct message. The link is only shown once.
    - If site email is set up, you can tick the box to email it to them as well.
