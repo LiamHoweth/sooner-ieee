@@ -22,15 +22,26 @@ const TABS: { id: Tab; label: string; icon: typeof FileText }[] = [
 
 const noSubscribe = () => () => {};
 const readResetToken = () => /#reset=([\w-]+)/.exec(window.location.hash)?.[1] ?? '';
-// Invite links look like /admin?invite=<token> (a #invite= hash works too).
-const readInviteToken = () => new URLSearchParams(window.location.search).get('invite') ?? /#invite=([\w-]+)/.exec(window.location.hash)?.[1] ?? '';
+// Invite links look like /admin#invite=<token>. Links made before December 2026 used ?invite=, which
+// still works until they expire.
+const readInviteToken = () => /#invite=([\w-]+)/.exec(window.location.hash)?.[1] ?? new URLSearchParams(window.location.search).get('invite') ?? '';
 const readHasSession = () => session.get() !== null;
+// The admin page must never be shown inside another site's frame (clickjacking). GitHub Pages
+// can't send a frame-blocking header, so the page checks for itself.
+const readFramed = () => {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+};
 
 export function AdminApp() {
   // Both are null while prerendering, then read once from the browser.
   const resetToken = useSyncExternalStore(noSubscribe, readResetToken, () => null);
   const inviteToken = useSyncExternalStore(noSubscribe, readInviteToken, () => null);
   const hasSession = useSyncExternalStore(noSubscribe, readHasSession, () => null);
+  const framed = useSyncExternalStore(noSubscribe, readFramed, () => false);
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [resetDone, setResetDone] = useState(false);
@@ -38,6 +49,17 @@ export function AdminApp() {
   const [counts, setCounts] = useState<InboxCounts | null>(null);
   const [tab, setTab] = useState<Tab>('posts');
   const [editing, setEditing] = useState<number | null | undefined>(undefined);
+  const [signOutProblem, setSignOutProblem] = useState(false);
+
+  // Take an invite token out of the address bar straight away, so it isn't saved in history,
+  // synced to other devices or shared by accident. The form keeps its own copy.
+  useEffect(() => {
+    if (!inviteToken) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('invite');
+    if (url.hash.startsWith('#invite=')) url.hash = '';
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, [inviteToken]);
 
   // Confirm a remembered session is still valid before showing the dashboard.
   useEffect(() => {
@@ -81,10 +103,25 @@ export function AdminApp() {
             : 'signed-out';
 
   async function signOut() {
-    await api('/api/auth/logout', { method: 'POST', auth: true }).catch(() => {});
+    // Forget the token here whatever happens, but say so if the server didn't hear about it.
+    const ended = await api('/api/auth/logout', { method: 'POST', auth: true })
+      .then(() => true)
+      .catch(() => false);
     session.clear();
+    setSignOutProblem(!ended);
     setSessionChecked(true);
     setAdmin(null);
+  }
+
+  if (framed) {
+    return (
+      <div className="admin-auth">
+        <div className="admin-auth-card">
+          <h1>Open the admin page directly</h1>
+          <p className="admin-auth-lead">For your account&rsquo;s safety, the admin area doesn&rsquo;t work inside another page.</p>
+        </div>
+      </div>
+    );
   }
 
   if (!apiConfigured) {
@@ -113,14 +150,7 @@ export function AdminApp() {
     );
   }
   if (status === 'invite' && inviteToken) {
-    const leave = () => {
-      // Drop the token from the address bar so it isn't bookmarked or shared by accident.
-      const url = new URL(window.location.href);
-      url.searchParams.delete('invite');
-      if (url.hash.startsWith('#invite=')) url.hash = '';
-      history.replaceState(null, '', url.pathname + url.search + url.hash);
-      setInviteDone(true);
-    };
+    const leave = () => setInviteDone(true);
     return (
       <AdminInviteAccept
         token={inviteToken}
@@ -133,7 +163,21 @@ export function AdminApp() {
       />
     );
   }
-  if (!admin) return <AdminLogin onSignedIn={setAdmin} />;
+  if (!admin) {
+    return (
+      <AdminLogin
+        onSignedIn={(next) => {
+          setSignOutProblem(false);
+          setAdmin(next);
+        }}
+        notice={
+          signOutProblem
+            ? 'You are signed out on this device, but the server could not be reached to end the session. To end it everywhere, sign in and change your password under My account.'
+            : undefined
+        }
+      />
+    );
+  }
 
   const me = admin;
   const badge = counts ? counts.messages + counts.applications : 0;

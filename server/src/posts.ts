@@ -7,7 +7,9 @@ const safeUrl = z
   .string()
   .trim()
   .max(2000)
-  .refine((value) => /^(https:\/\/|mailto:|\/)/i.test(value), 'Links must start with https://, mailto: or /');
+  // A leading "/" means a page on this site, but "//host" and "/\host" are read by browsers as
+  // another site, so they are refused.
+  .refine((value) => /^(https:\/\/|mailto:|\/(?![/\\]))/i.test(value), 'Links must start with https://, mailto: or /');
 
 const uploadId = z.string().regex(/^[a-z0-9]{24}$/);
 const text = (max: number) => z.string().trim().max(max);
@@ -212,10 +214,10 @@ export function savePost(db: Db, input: PostInput, authorId: number, id?: number
   const slug = uniqueSlug(db, input.slug || slugify(input.title), id);
   const stamp = now();
   // Keep the original publish date when a published post is edited.
+  // Normalized to toISOString() so SQL string comparisons against now() order correctly.
+  const requested = input.publishedAt ? new Date(input.publishedAt).toISOString() : input.publishedAt;
   const publishedAt =
-    input.status === 'published'
-      ? input.publishedAt ?? existing?.published_at ?? stamp
-      : input.publishedAt ?? existing?.published_at ?? null;
+    input.status === 'published' ? requested ?? existing?.published_at ?? stamp : requested ?? existing?.published_at ?? null;
   // null clears "hide after"; leaving it out keeps what was saved. Normalized so SQL string comparison works.
   const expiresAt =
     input.expiresAt === undefined ? existing?.expires_at ?? null : input.expiresAt === null ? null : new Date(input.expiresAt).toISOString();

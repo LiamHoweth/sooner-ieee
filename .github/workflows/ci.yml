@@ -1,6 +1,7 @@
 name: CI
 
-# Railway's "Wait for CI" setting uses these checks to block a broken API deploy.
+# Railway's "Wait for CI" setting uses these checks to block a broken deploy, and branch
+# protection on main requires them. Keep the job names (website, api) stable.
 on:
   push:
     branches: [main]
@@ -13,14 +14,21 @@ jobs:
   website:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Actions are pinned to full commit SHAs (a tag can be moved); Dependabot keeps them current.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      # The site ships as static files, so only what reaches the browser is gated here. The
+      # remaining "high" advisories sit in vinext's build-time image tooling and need the
+      # vinext 1.4 / React 19.3 upgrade; raise this to high once that lands.
+      - run: npm audit --omit=dev --audit-level=critical
 
   api:
     runs-on: ubuntu-latest
@@ -28,8 +36,10 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm

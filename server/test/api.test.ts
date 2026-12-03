@@ -43,7 +43,7 @@ async function signIn(login: string, password: string) {
 
 before(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'ieee-api-'));
-  const config = loadConfig({ DATA_DIR: dir, ALLOWED_ORIGINS: SITE, PUBLIC_API_URL: 'https://api.test' } as NodeJS.ProcessEnv);
+  const config = loadConfig({ DATA_DIR: dir, ALLOWED_ORIGINS: SITE, PUBLIC_API_URL: 'https://api.test', TRUST_PROXY: 'true' } as NodeJS.ProcessEnv);
   db = openDatabase(dir);
   bootstrapOwner(db, { username: 'webmaster', email: 'webmaster@gmail.com', passwordHash: await hashPassword('correct horse battery') });
   app = createApp({ db, config, mailer: createMailer(config) });
@@ -399,8 +399,10 @@ describe('invites', () => {
     assert.equal(created.status, 201, JSON.stringify(created.data));
     const { token, url, invite, emailed } = created.data;
     assert.equal(emailed, false);
-    assert.equal(new URL(url).searchParams.get('invite'), token);
-    assert.ok(url.startsWith(`${SITE}/admin?`));
+    // In the #fragment, which browsers don't send to the server, so it stays out of access logs.
+    assert.equal(new URL(url).hash, `#invite=${token}`);
+    assert.equal(new URL(url).search, '');
+    assert.ok(url.startsWith(`${SITE}/admin#`));
     assert.equal(invite.email, 'riley@gmail.com');
     assert.ok(Date.parse(invite.expiresAt) - Date.now() > 6.9 * 24 * 3600 * 1000);
     const stored = db.prepare('SELECT token_hash FROM admin_invites WHERE id = ?').get(invite.id) as { token_hash: string };

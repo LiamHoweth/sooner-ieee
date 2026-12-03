@@ -71,8 +71,9 @@ function eventFromOccurrence(
     allDay: start.isDate,
     location: sanitizeCalendarText(event.location),
     description: sanitizeCalendarText(event.description),
+    // Anyone who can edit the calendar can set this, so only https links are used.
     calendarUrl:
-      typeof componentUrl === 'string' ? componentUrl : chapter.calendarUrl,
+      typeof componentUrl === 'string' && /^https:\/\//i.test(componentUrl) ? componentUrl : chapter.calendarUrl,
   };
 }
 

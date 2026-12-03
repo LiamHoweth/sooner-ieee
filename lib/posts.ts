@@ -1,5 +1,7 @@
 // Post content model. Keep in sync with server/src/posts.ts, which validates it.
 
+import { API_URL } from '@/lib/api';
+
 export type Accent = 'crimson' | 'blue' | 'storm';
 
 export type Block =
@@ -83,26 +85,49 @@ export function emptyBlock(type: BlockType): Block {
   }
 }
 
-/** Turns a YouTube or Vimeo page link into its privacy-friendly embed URL. */
+const YOUTUBE_ID = /^[\w-]{6,20}$/;
+const VIMEO_ID = /^\d{1,12}$/;
+
+/**
+ * Turns a YouTube or Vimeo page link into its privacy-friendly embed URL. The embed address is
+ * always rebuilt from a checked video id, so a link can't point the iframe anywhere else.
+ */
 export function videoEmbedUrl(url: string) {
+  let parsed: URL;
   try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.replace(/^www\./, '');
-    if (host === 'youtu.be') return `https://www.youtube-nocookie.com/embed/${parsed.pathname.slice(1)}`;
-    if (host === 'youtube.com') {
-      const id = parsed.searchParams.get('v') ?? parsed.pathname.split('/').filter(Boolean).pop();
-      return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
-    }
-    if (host === 'vimeo.com') return `https://player.vimeo.com/video/${parsed.pathname.split('/').filter(Boolean)[0]}`;
-    if (host === 'player.vimeo.com') return url;
+    parsed = new URL(url);
   } catch {
     return null;
   }
-  return null;
+  if (parsed.protocol !== 'https:') return null;
+  const host = parsed.hostname.replace(/^www\./, '');
+  const parts = parsed.pathname.split('/').filter(Boolean);
+  let id: string | undefined;
+  if (host === 'youtu.be') id = parts[0];
+  else if (host === 'youtube.com') id = parsed.searchParams.get('v') ?? parts.at(-1);
+  if (id !== undefined) return YOUTUBE_ID.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+  if (host === 'vimeo.com') id = parts[0];
+  else if (host === 'player.vimeo.com' && parts[0] === 'video') id = parts[1];
+  return id !== undefined && VIMEO_ID.test(id) ? `https://player.vimeo.com/video/${id}` : null;
 }
 
+/**
+ * Links officers may use: https://, mailto: and pages on this site ("/events"). "//host" and
+ * "/\host" start with a slash but browsers read them as another site, so they're refused.
+ * Keep in step with safeUrl in server/src/posts.ts.
+ */
 export function isSafeHref(href: string) {
-  return /^(https:\/\/|mailto:|\/)/i.test(href);
+  return /^(https:\/\/|mailto:|\/(?![/\\]))/i.test(href);
+}
+
+/** An image address from the API, or '' for anything else, so posts can only show uploaded photos. */
+export function safeImageUrl(url: string | undefined | null) {
+  if (!url || !API_URL) return '';
+  try {
+    return new URL(url).origin === new URL(API_URL).origin ? url : '';
+  } catch {
+    return '';
+  }
 }
 
 /** True once a post's "hide after" time has passed. */

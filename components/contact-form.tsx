@@ -295,7 +295,7 @@ export function ContactForm() {
               We could not send that right now. Email <a href={mailto(current.topic)}>{chapter.email}</a> instead.
             </>
           ) : (
-            'Your message goes to the student officers.'
+            'Your message goes to the student officers, who only use your details to reply. Answered messages are deleted after two years.'
           )}
         </p>
       </div>
