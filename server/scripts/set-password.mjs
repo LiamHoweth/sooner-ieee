@@ -1,6 +1,8 @@
 // Emergency password reset for an existing admin, run where the database lives.
-// Railway: `railway ssh` into the API service, then: npm run set-password -- <username>
-// It can also promote the account to owner: npm run set-password -- <username> --owner
+// Locally: npm run set-password -- <username> [--owner]
+// Railway (the image has node but no npm): `railway ssh --service ieee-sooners-api`, then
+//   node --disable-warning=ExperimentalWarning scripts/set-password.mjs <username> [--owner]
+// --owner also promotes the account to owner.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -10,7 +12,7 @@ import { hashPassword } from './password-hash.mjs';
 
 const [username, flag] = process.argv.slice(2);
 if (!username) {
-  console.error('Usage: npm run set-password -- <username> [--owner]');
+  console.error('Usage: node scripts/set-password.mjs <username> [--owner]');
   process.exit(1);
 }
 const file = path.join(process.env.DATA_DIR || path.resolve('storage'), 'ieee-sooners.sqlite');

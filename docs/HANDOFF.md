@@ -104,6 +104,6 @@ Either way, confirm:
 | Sign-in works locally but not on the live site | Origin missing from `ALLOWED_ORIGINS` | Add the exact site origin (no path) on Railway and redeploy. |
 | Images missing after a deploy | Volume not mounted or `DATA_DIR` wrong | The volume must be at `/data` with `DATA_DIR=/data`. |
 | "Too many sign-in attempts" | 10 wrong passwords from that device (or 50 an hour from everywhere) | Wait 15 minutes, try another device, or an owner resets the password. |
-| Locked out, no owner can sign in | All owners lost their passwords | `railway ssh` into the API service, then run `DATA_DIR=/data npm run set-password -- <username> --owner`. |
+| Locked out, no owner can sign in | All owners lost their passwords | Run `railway ssh --service ieee-sooners-api` from the `server/` folder, then `node --disable-warning=ExperimentalWarning scripts/set-password.mjs <username> --owner` (the container has no npm). It asks for the new password. |
 | Events page empty | Calendar feed unavailable at build time | Redeploy `ieee-sooners-web`. Check the calendar is still public. |
 | Fonts look wrong locally | Stale `.vinext/fonts` cache after moving the folder | Delete `.vinext/fonts/*` and restart the dev server. |

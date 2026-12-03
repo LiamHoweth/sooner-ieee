@@ -48,10 +48,6 @@ export default function SponsorsPage() {
         <a className="button button-light" href="#apply">
           Apply to sponsor
         </a>
-        <a className="button button-outline-light" href={chapter.sponsorshipPacket} target="_blank" rel="noreferrer">
-          Sponsorship packet
-          <ArrowUpRight aria-hidden="true" />
-        </a>
       </PageHero>
 
       <section className="content-section" id="why" aria-labelledby="why-title">
