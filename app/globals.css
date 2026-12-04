@@ -1076,6 +1076,7 @@ figure:hover > .chapter-logo-spin,
 }
 
 .event-row {
+  position: relative;
   display: grid;
   grid-template-columns: 6.5rem minmax(0, 1fr) auto;
   align-items: stretch;
@@ -1131,6 +1132,28 @@ figure:hover > .chapter-logo-spin,
   line-height: 1.25;
 }
 
+/* The title is the row's only link; this stretches it over the whole card. */
+.event-title-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.event-title-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.event-title-link:focus-visible {
+  outline: none;
+}
+
+.event-title-link:focus-visible::after {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
 .event-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1179,7 +1202,8 @@ figure:hover > .chapter-logo-spin,
     color 180ms ease;
 }
 
-.event-link:hover {
+.event-row:hover .event-link,
+.event-row:focus-within .event-link {
   background: var(--crimson);
   color: var(--white);
 }
@@ -2103,6 +2127,13 @@ fieldset.post-filter {
   margin-top: 2rem;
 }
 
+@media (max-width: 700px) {
+  /* The agenda view is short; a 32rem frame left a tall empty box on phones. */
+  .calendar-embed-frame {
+    height: 24rem;
+  }
+}
+
 /* --------------------------------------------------------------- projects */
 .manifesto {
   padding-block: clamp(4rem, 8vw, 7rem);
@@ -2217,9 +2248,52 @@ fieldset.post-filter {
   display: block;
   margin-top: 0.5rem;
   font-family: var(--font-ui);
-  font-size: var(--fs-small);
+  font-size: 1rem;
   font-weight: 600;
-  color: var(--gray);
+  color: var(--charcoal);
+}
+
+@media (max-width: 700px) {
+  .manifesto blockquote {
+    font-size: 1.375rem;
+  }
+
+  /* Heading and lead first, then the photo, then the list. The copy column
+     dissolves into the grid so its pieces can be ordered around the photo. */
+  .track-grid {
+    gap: 0;
+  }
+
+  .track-copy {
+    display: contents;
+  }
+
+  .track-grid .display-title {
+    order: 1;
+  }
+
+  .track-lead {
+    order: 2;
+  }
+
+  /* Specific enough to beat the 900px block's flip reset further down. */
+  .track-section .track-grid .track-photo {
+    order: 3;
+    margin-top: 2rem;
+  }
+
+  .track-list {
+    order: 4;
+  }
+
+  /* The 01/02/03 counters cost 4rem of a narrow column. */
+  .track-list li {
+    padding-left: 0;
+  }
+
+  .track-list li::before {
+    content: none;
+  }
 }
 
 .cta-band {
@@ -2475,8 +2549,9 @@ fieldset.post-filter {
 
 .officer-tile-major {
   margin-top: 0.25rem;
-  font-size: var(--fs-small);
-  color: var(--gray);
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--charcoal);
 }
 
 .officer-tile a,
@@ -2509,6 +2584,7 @@ fieldset.post-filter {
 }
 
 .officer-strip-contact {
+  min-height: 2.75rem;
   margin-top: 0;
 }
 
@@ -2626,6 +2702,20 @@ fieldset.post-filter {
 
 .recognition-list li:first-child p {
   color: rgb(255 255 255 / 88%);
+}
+
+@media (max-width: 700px) {
+  .officer-tile .person-role {
+    font-size: 0.9375rem;
+  }
+
+  /* A smaller offset block, and room for it, so the crimson never crosses the
+     page margin. */
+  .mission-photo img,
+  .recognition-photo img {
+    width: calc(100% - 0.75rem);
+    box-shadow: 0.75rem 0.75rem 0 var(--crimson);
+  }
 }
 
 .channel-grid {
@@ -5473,11 +5563,31 @@ fieldset.post-filter {
   }
 
   .event-row {
-    grid-template-columns: 4.75rem minmax(0, 1fr);
+    grid-template-columns: 4rem minmax(0, 1fr);
   }
 
   .event-copy {
     padding: 1.25rem;
+  }
+
+  .event-copy h3 {
+    font-size: 1.125rem;
+  }
+
+  .event-meta {
+    font-size: 1rem;
+    color: var(--charcoal);
+  }
+
+  /* Two-line locations: the icon sits on the first line, not the middle. */
+  .event-meta span {
+    align-items: flex-start;
+  }
+
+  .event-meta svg {
+    height: 1rem;
+    flex-shrink: 0;
+    margin-top: calc((1.6em - 1rem) / 2);
   }
 
   .event-link {
