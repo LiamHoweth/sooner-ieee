@@ -128,7 +128,8 @@ export default function SponsorsPage() {
         </section>
       )}
 
-      <section className="content-section apply-section" id="apply" aria-labelledby="apply-title">
+      {/* On phones the steps drop below the form (globals.css → sponsor application). */}
+      <section className="content-section apply-section apply-section-sponsor" id="apply" aria-labelledby="apply-title">
         <div className="site-container apply-layout">
           <div className="apply-intro" data-reveal>
             <h2 className="display-title" id="apply-title">
@@ -169,7 +170,7 @@ export default function SponsorsPage() {
               .
             </p>
           </div>
-          <div data-reveal>
+          <div className="apply-form-slot" data-reveal>
             <SponsorApplicationForm />
           </div>
         </div>

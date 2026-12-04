@@ -195,6 +195,64 @@ function DesktopNav({ route }: { route: string }) {
   );
 }
 
+/**
+ * The menu sheet's links. Section links sit behind a chevron disclosure (one open
+ * at a time) so every page and the Discord button fit on a phone screen. The sheet
+ * unmounts when closed, so each opening starts with all of them collapsed.
+ */
+function MobileNav({
+  route,
+  onNavigate,
+}: {
+  route: string;
+  onNavigate: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  return (
+    <nav aria-label="Mobile navigation">
+      <ul className="mobile-nav-list">
+        {navigation.map((item) => {
+          const isOpen = expanded === item.href;
+          const subId = `mobile-nav-${item.label.toLowerCase()}`;
+          return (
+            <li key={item.href}>
+              <div className="mobile-nav-row">
+                <a href={sitePath(item.href)} aria-current={currentFor(route, item.href)} onClick={onNavigate}>
+                  {item.label}
+                </a>
+                {item.sections && (
+                  <button
+                    type="button"
+                    className="mobile-nav-toggle"
+                    aria-expanded={isOpen}
+                    aria-controls={subId}
+                    aria-label={`${item.label} sections`}
+                    onClick={() => setExpanded(isOpen ? null : item.href)}
+                  >
+                    <ChevronDown aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              {item.sections && (
+                <ul className="mobile-nav-sub" id={subId} aria-label={`${item.label} sections`} hidden={!isOpen}>
+                  {item.sections.map((section) => (
+                    <li key={section.href}>
+                      <a href={sitePath(section.href)} onClick={onNavigate}>
+                        {section.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 export function SiteHeader() {
   const route = currentRoute(usePathname());
   const [menuOpen, setMenuOpen] = useState(false);
@@ -264,28 +322,7 @@ export function SiteHeader() {
                 <SheetTitle>IEEE Sooners</SheetTitle>
                 <SheetDescription>Student Branch at the University of Oklahoma</SheetDescription>
               </SheetHeader>
-              <nav aria-label="Mobile navigation">
-                <ul className="mobile-nav-list">
-                  {navigation.map((item) => (
-                    <li key={item.href}>
-                      <a href={sitePath(item.href)} aria-current={currentFor(route, item.href)} onClick={closeMenu}>
-                        {item.label}
-                      </a>
-                      {item.sections && (
-                        <ul className="mobile-nav-sub" aria-label={`${item.label} sections`}>
-                          {item.sections.map((section) => (
-                            <li key={section.href}>
-                              <a href={sitePath(section.href)} onClick={closeMenu}>
-                                {section.label}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
+              <MobileNav route={route} onNavigate={closeMenu} />
               <a className="button button-crimson mobile-nav-join" href={discord.href} target="_blank" rel="noreferrer">
                 Join the Discord
                 <ArrowUpRight aria-hidden="true" />
