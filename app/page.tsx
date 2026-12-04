@@ -40,6 +40,8 @@ export default async function Home() {
   const eventFeed = await getChapterEventFeed();
   const upcoming = eventFeed.upcoming.slice(0, 3);
   const next = upcoming[0];
+  // The first event already headlines the hero's Next up band.
+  const later = upcoming.slice(1);
   const buildPrograms = programs.filter((program) => program.category === 'build');
   const connectPrograms = programs.filter((program) => program.category === 'connect');
 
@@ -131,8 +133,23 @@ export default async function Home() {
             </a>
           </div>
 
-          {upcoming.length > 0 ? (
-            <EventList events={upcoming} compact />
+          {later.length > 0 ? (
+            <EventList events={later} compact />
+          ) : next ? (
+            <div className="empty-panel" data-reveal>
+              <CalendarDays aria-hidden="true" />
+              <div>
+                <h3>More dates are on the way.</h3>
+                <p>
+                  The event in Next up is the only one on the public calendar so
+                  far. Discord is the fastest way to hear when more are added.
+                </p>
+              </div>
+              <a className="button button-crimson" href={discord.href} target="_blank" rel="noreferrer">
+                Join the Discord
+                <ArrowUpRight aria-hidden="true" />
+              </a>
+            </div>
           ) : (
             <div className="empty-panel" data-reveal>
               <CalendarDays aria-hidden="true" />

@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { PostArticle } from '@/components/post-content';
+import { NewsNotice } from '@/components/post-feed';
 import { api, ApiError, apiConfigured } from '@/lib/api';
 import type { Post } from '@/lib/posts';
 import { sitePath } from '@/lib/site-path';
@@ -63,29 +64,40 @@ export function PostView() {
     );
   }
 
-  return (
-    <section className="content-section">
-      <div className="site-container">
-        {state.status === 'loading' ? (
-          <div className="post-loading" aria-busy="true">
+  if (state.status === 'loading') {
+    // The same crimson band the post opens with, so nothing jumps when it arrives.
+    return (
+      <header className="post-masthead post-state-masthead">
+        <div className="site-container post-masthead-inner">
+          <p className="post-loading" aria-busy="true">
             Loading post…
-          </div>
-        ) : (
-          <div className="empty-panel">
-            <div>
-              <h3>{state.status === 'missing' ? 'That post is not here.' : 'This post could not load.'}</h3>
-              <p>
-                {state.status === 'missing'
-                  ? 'It may have been unpublished or renamed.'
-                  : 'Check your connection and refresh, or come back in a minute.'}
-              </p>
-            </div>
-            <a className="button button-crimson" href={sitePath('/news')}>
-              See all news
-            </a>
-          </div>
-        )}
+          </p>
+        </div>
+      </header>
+    );
+  }
+
+  const missing = state.status === 'missing';
+  return (
+    <>
+      <header className="post-masthead post-state-masthead">
+        <div className="site-container post-masthead-inner">
+          <p className="post-category">News</p>
+          <h1>{missing ? 'Post not found' : "Post didn't load"}</h1>
+        </div>
+      </header>
+      <div className="site-container post-state">
+        <NewsNotice
+          title={missing ? 'It may have moved.' : 'Try again soon.'}
+          action={{ href: sitePath('/news'), label: 'All news' }}
+          tone="storm"
+          headingLevel="h2"
+        >
+          {missing
+            ? 'This post may have been unpublished or renamed. Every published post is on the News page.'
+            : 'Check your connection and refresh, or come back in a minute. Every published post is on the News page.'}
+        </NewsNotice>
       </div>
-    </section>
+    </>
   );
 }

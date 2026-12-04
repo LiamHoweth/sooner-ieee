@@ -84,6 +84,13 @@
   --radius: 0.25rem;
 }
 
+/* Phones: about 112px between sections instead of 160px. */
+@media (max-width: 700px) {
+  :root {
+    --section: 3.5rem;
+  }
+}
+
 /* -------------------------------------------------------------------- base */
 * {
   box-sizing: border-box;
@@ -882,7 +889,9 @@ figure:hover > .chapter-logo-spin,
 
 .home-hero h1 {
   font-family: var(--font-display);
-  font-size: min(var(--fs-hero), 11svh);
+  /* svh keeps it in proportion on short screens; the floor keeps it a headline on
+     short landscape phones. */
+  font-size: max(2.75rem, min(var(--fs-hero), 11svh));
   font-weight: 800;
   line-height: 0.84;
   letter-spacing: -0.01em;
@@ -953,6 +962,7 @@ figure:hover > .chapter-logo-spin,
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .next-up-meta {
@@ -1064,6 +1074,23 @@ figure:hover > .chapter-logo-spin,
   height: auto;
   filter: drop-shadow(0 10px 18px rgb(0 0 0 / 40%));
   animation: mark-spin 1300ms 500ms var(--ease-out) both;
+}
+
+/* Phones: a shorter lead and a 16:9 crop so the page content comes up sooner.
+   The offset frame follows the photo; the mark shrinks to stay a badge. */
+@media (max-width: 700px) {
+  .page-hero-lead {
+    font-size: 1.5rem;
+  }
+
+  .page-hero-photo {
+    aspect-ratio: 16 / 9;
+  }
+
+  .page-hero-mark {
+    bottom: -1.5rem;
+    width: 4.5rem;
+  }
 }
 
 /* ------------------------------------------------------------- event list */
@@ -1630,6 +1657,12 @@ fieldset.post-filter {
   color: var(--white);
 }
 
+/* On the News page and post page the card sits among crimson bands, so it takes
+   the dark storm ground instead; the rings and logo read the same on it. */
+.news-soon-storm {
+  background: var(--storm);
+}
+
 .news-soon-mark-wrap {
   position: relative;
   display: inline-flex;
@@ -1676,7 +1709,7 @@ fieldset.post-filter {
   text-transform: uppercase;
 }
 
-.news-soon h3 {
+.news-soon-title {
   font-family: var(--font-display);
   font-size: var(--fs-title);
   font-weight: 800;
@@ -1805,6 +1838,11 @@ fieldset.post-filter {
   .news-soon-mark {
     width: 5rem;
     height: 5rem;
+  }
+
+  /* Two lines at most at 360px. */
+  .news-soon-title {
+    font-size: clamp(2.25rem, 10vw, var(--fs-title));
   }
 
   .news-soon .button {
@@ -1999,6 +2037,15 @@ fieldset.post-filter {
 
 .join-card-action svg {
   width: 1rem;
+}
+
+/* Phones: the three cards stack, so they get tighter and lighter. */
+@media (max-width: 700px) {
+  .join-card {
+    gap: 0.5rem;
+    padding: 1.25rem;
+    border-top-width: 4px;
+  }
 }
 
 .join-note {
@@ -3296,6 +3343,16 @@ fieldset.post-filter {
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 60%);
 }
 
+@media (max-width: 700px) {
+  .post-masthead h1 {
+    font-size: clamp(2.25rem, 9vw, var(--fs-title));
+  }
+
+  .post-cover {
+    box-shadow: none;
+  }
+}
+
 .post-body {
   display: grid;
   gap: 1.75rem;
@@ -3316,6 +3373,19 @@ fieldset.post-filter {
   font-family: var(--font-ui);
   font-weight: 600;
   color: var(--gray);
+}
+
+/* Loading, missing and error posts keep the crimson masthead. */
+.post-state-masthead .post-loading {
+  padding-block: 1.25rem 0;
+  color: rgb(255 255 255 / 85%);
+}
+
+/* The notice card overlaps the masthead the way a cover photo does. */
+.post-state {
+  max-width: 46rem;
+  margin-top: clamp(-4rem, -6vw, -2.5rem);
+  padding-bottom: var(--section);
 }
 
 .rich-text {
@@ -5491,6 +5561,33 @@ fieldset.post-filter {
 
   .admin-editor-bar {
     top: 4.5rem;
+  }
+}
+
+/* Home hero on phones: beside the coin the summary was squeezed to ~8 lines, so
+   the coin moves up beside the title (which wraps to three short lines) and the
+   summary runs the full width. LogoCoin fits its toss to the room above it. */
+@media (max-width: 700px) {
+  .home-hero-grid {
+    grid-template-areas:
+      'title coin'
+      'summary summary'
+      'actions actions';
+    column-gap: 1rem;
+  }
+
+  .home-hero h1 {
+    align-self: center;
+  }
+
+  .home-hero-coin {
+    --coin-size: clamp(6rem, 24vw, 7.5rem);
+    align-self: end;
+    margin-top: 0;
+  }
+
+  .next-up-title {
+    font-size: clamp(1.5rem, 7vw, var(--fs-heading));
   }
 }
 
