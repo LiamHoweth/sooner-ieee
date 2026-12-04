@@ -113,8 +113,7 @@ export default function PrivacyPage() {
           <div className="rich-text">
             <p>
               We want everyone to be able to use this site. We aim for the Web Content Accessibility Guidelines (WCAG)
-              2.1 at level AA, and we test pages with a keyboard and a screen reader. Animations stop when your device
-              asks for reduced motion.
+              2.1 at level AA. Animations stop when your device asks for reduced motion.
             </p>
             <p>
               If something is hard to use, or you need information in another format, email {email} or use the{' '}

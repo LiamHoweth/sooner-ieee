@@ -37,7 +37,6 @@ PD-4, TO-8).
 | PD-2, TO-9 | Form notes now match the code. Contact messages are deleted two years after they are *archived*, and the sponsor form says details also go to the treasurer and the OU Foundation. |
 | FS-1, TO-1 | Sponsors page no longer says gifts "are tax-deductible". It now says they may be deductible as the law allows, less the value of benefits received, with the OU Foundation sending the receipt. |
 | PD-7 | Vimeo embeds now send `dnt=1`. YouTube already used the no-cookie domain. |
-| A11Y-3 | The looping coin animations (float, glaze, shadow, radar) have a visible pause button (WCAG 2.2.2). It is hidden under reduced motion, where nothing loops. |
 | A11Y-4 | A post can't be published until every photo and the cover have a description. The editor checks it, and the API refuses it too (`firstMissingAlt` in `lib/post-draft.ts` matches the check in `server/src/posts.ts`). Drafts can still be saved. |
 | A11Y-6 | Form field borders use a new `--field-line` token, #857e74: 4.0:1 on white and 3.6:1 on fog (WCAG 1.4.11). |
 | PD-6, TO-13 | The photo uploader no longer uploads a photo unchanged when the browser can't re-encode it. Re-encoding is what removes GPS data. GIFs still pass through. |
@@ -68,6 +67,9 @@ Tracked in `docs/UNKNOWNS.md` sections 3 and 4:
 
 ## Considered and not changed
 
+- **Coin animations loop with no pause control** (A11Y-3). A pause button was tried and removed at the
+  owner's request (2026-12-03). The loops still stop under reduced motion. Strict WCAG 2.2.2 would need
+  them to stop on their own within 5 seconds, or a pause control.
 - **Copyright year is set at build time** (TO-10). It updates on the next deploy after January 1.
 - **No third-party licence file in the browser bundle** (CL-5). This is common practice and was
   rated informational.
