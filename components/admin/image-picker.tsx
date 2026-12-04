@@ -1,6 +1,6 @@
 'use client';
 
-import { ImagePlus, Upload, X } from 'lucide-react';
+import { ImagePlus, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { api, ApiError } from '@/lib/api';
@@ -10,9 +10,14 @@ import type { UploadItem } from './types';
 
 const MAX_EDGE = 2000;
 
-/** Shrinks photos in the browser before upload so phone pictures stay small. GIFs pass through. */
+// Re-encoding also drops camera metadata such as GPS location, so a photo that can't be
+// re-encoded is refused rather than uploaded as it is.
+const UNREADABLE = 'This photo could not be prepared in your browser. Save it as a JPEG or PNG and try again.';
+
+/** Shrinks photos in the browser before upload so phone pictures stay small and lose their metadata. GIFs pass through. */
 async function prepareImage(file: File) {
-  if (file.type === 'image/gif' || !('createImageBitmap' in window)) return { blob: file as Blob, width: 0, height: 0 };
+  if (file.type === 'image/gif') return { blob: file as Blob, width: 0, height: 0 };
+  if (!('createImageBitmap' in window)) throw new ApiError(UNREADABLE, 0);
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -24,9 +29,10 @@ async function prepareImage(file: File) {
     canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85));
-    return blob ? { blob, width, height } : { blob: file as Blob, width: bitmap.width, height: bitmap.height };
+    if (!blob) throw new ApiError(UNREADABLE, 0);
+    return { blob, width, height };
   } catch {
-    return { blob: file as Blob, width: 0, height: 0 };
+    throw new ApiError(UNREADABLE, 0);
   }
 }
 
@@ -103,6 +109,22 @@ export function ImagePicker({
     }
   }
 
+  // Takedowns: the server refuses while any post or draft still uses the image, and says so.
+  async function remove(upload: UploadItem) {
+    if (!window.confirm('Delete this image for good? Its web address stops working.')) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/admin/uploads/${upload.id}`, { method: 'DELETE', auth: true });
+      setUploads((current) => current.filter((item) => item.id !== upload.id));
+      setSelected((current) => current.filter((id) => id !== upload.id));
+    } catch (problem) {
+      setError(problem instanceof ApiError ? problem.message : 'Could not delete that image.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function toggle(id: string) {
     if (!multiple) {
       const item = uploads.find((upload) => upload.id === id);
@@ -130,16 +152,26 @@ export function ImagePicker({
       <p className="admin-dialog-sub">Or reuse one from the library</p>
       <div className="admin-library">
         {uploads.map((upload) => (
-          <button
-            key={upload.id}
-            type="button"
-            className="admin-library-item"
-            aria-pressed={selected.includes(upload.id)}
-            onClick={() => toggle(upload.id)}
-            title={upload.original_name ?? ''}
-          >
-            <img src={upload.url} alt={upload.original_name ?? 'Uploaded image'} loading="lazy" />
-          </button>
+          <div key={upload.id} className="admin-library-cell">
+            <button
+              type="button"
+              className="admin-library-item"
+              aria-pressed={selected.includes(upload.id)}
+              onClick={() => toggle(upload.id)}
+              title={upload.original_name ?? ''}
+            >
+              <img src={upload.url} alt={upload.original_name ?? 'Uploaded image'} loading="lazy" />
+            </button>
+            <button
+              type="button"
+              className="admin-library-delete"
+              aria-label={`Delete ${upload.original_name ?? 'this image'} from the library`}
+              disabled={busy}
+              onClick={() => remove(upload)}
+            >
+              <Trash2 aria-hidden="true" />
+            </button>
+          </div>
         ))}
         {uploads.length === 0 && <p className="admin-muted">No images yet.</p>}
       </div>

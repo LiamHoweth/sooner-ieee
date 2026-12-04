@@ -40,5 +40,18 @@ and say where the answer came from.
 - [ ] **Automatic website deploys**: add the `CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable to the GitHub repo (docs/BACKEND.md → Website on Cloudflare). Until then, deploy by hand with `npm run deploy`.
 - [ ] **Region 5 website competition 2027**: entering or not? The rules aren't published yet; the old guidelines link returns a 404.
 - [x] **Domain**: ieeesooners.org is in the chapter's Cloudflare account and serves this site since 2026-12-03 (it replaced an older WordPress.com page).
-- [ ] **"Sooners" in a domain name**: check with OU (Student Life or Licensing) that a student org may use the trademark in its own domain.
+- [x] **"Sooners" on the logo**: the University gave the chapter permission to use "Sooners" on the logo (confirmed by Liam, 2026-12-03). Still to do: save a copy of the written approval (date, office, what it covers) in the officers' Drive, and confirm it also covers the name "IEEE Sooners", the domain ieeesooners.org and shirts or banners. OU's RSO Policy treats "Sooner(s)" as an OU trademark that needs OU Licensing approval (docs/LEGAL-REVIEW-2026-12-03.md, item 1).
+
+## 4. Legal review follow-ups (2026-12-03)
+
+Details and sources are in docs/LEGAL-REVIEW-2026-12-03.md. These need an officer, OU or IEEE, not code.
+
+- [ ] **IEEE logo review and identifier**: IEEE's brand rules describe a branch identifier as the IEEE Master Brand plus the branch name, and say new unit logos are reviewed by IEEE. Ask IEEE Brand (or Region 5 Student Activities) whether the custom roundel is approved, and whether the site must show the Master Brand, IEEE's copyright line and policy links.
+- [ ] **Domain approval from IEEE**: IEEE's domain guidelines ask units to get approval for standalone domains. Ask whether ieeesooners.org needs it.
+- [ ] **Student resume bank** (Gold and Diamond sponsor benefit): does one exist, and did every student in it opt in? If not, drop the benefit from the packet and the sponsor form until it does.
+- [ ] **Sponsor agreements**: a short written confirmation per sponsor (amount, benefits, logo permission, year), signed by the treasurer or president, and the logo OK on file before the logo is used. Logos on shirts and banners with OU marks may need OU Licensing approval.
+- [ ] **Tax wording**: the Sponsors page now says gifts *may* be deductible, less any benefits received, with the OU Foundation sending the receipt. Confirm that wording with the OU Foundation.
+- [ ] **Photo consent and copyright**: written OK from each officer for their name and portrait (already in section 2), and from whoever took the chapter photos.
+- [ ] **Delete the plaintext database backup** in `outputs/db-backups/` (on the external drive) once an encrypted backup exists.
+- [ ] **Movie nights**: showing commercial films to a group usually needs a public-performance licence (OU's library or the venue may have one). Confirm before promoting the next one.
 - [ ] **Sooner Racing Team reference**: soonerracing.com currently redirects to an unrelated site. Don't link to it until the team confirms its real domain.

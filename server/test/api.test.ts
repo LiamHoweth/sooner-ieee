@@ -176,11 +176,21 @@ describe('posts', () => {
     assert.equal((await call('GET', '/api/posts/region-5-recap')).status, 404);
 
     const id = draft.data.post.id;
-    const published = await call('PATCH', `/api/admin/posts/${id}`, { ...draft.data.post, coverUploadId: imageId, blocks: draft.data.post.blocks.map(({ url, ...b }: any) => b), status: 'published', publishedAt: undefined }, ownerToken);
+    const published = await call('PATCH', `/api/admin/posts/${id}`, { ...draft.data.post, coverUploadId: imageId, coverAlt: 'Team photo', blocks: draft.data.post.blocks.map(({ url, ...b }: any) => b), status: 'published', publishedAt: undefined }, ownerToken);
     assert.equal(published.status, 200, JSON.stringify(published.data));
     const list = await call('GET', '/api/posts');
     assert.equal(list.data.posts.length, 1);
     assert.match(list.data.posts[0].blocks[2].url, /^https:\/\/api\.test\/uploads\//);
+  });
+
+  it('saves photos without descriptions as drafts but will not publish them', async () => {
+    const body = { title: 'Alt check', blocks: [{ type: 'gallery', images: [{ uploadId: imageId, alt: 'Soldering' }, { uploadId: imageId, alt: ' ' }] }] };
+    assert.equal((await call('POST', '/api/admin/posts', body, ownerToken)).status, 201);
+    const refused = await call('POST', '/api/admin/posts', { ...body, status: 'published' }, ownerToken);
+    assert.equal(refused.status, 400);
+    assert.match(JSON.stringify(refused.data), /Describe every photo/);
+    const noCoverAlt = await call('POST', '/api/admin/posts', { title: 'Cover check', coverUploadId: imageId, status: 'published' }, ownerToken);
+    assert.equal(noCoverAlt.status, 400);
   });
 
   it('rejects unsafe links and unknown block types', async () => {

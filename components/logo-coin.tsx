@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 
 import primary320 from '@/assets/brand/faces/primary-320.webp';
 import primary960 from '@/assets/brand/faces/primary-960.webp';
@@ -68,6 +69,8 @@ export function LogoCoin({
   const tossRef = useRef<(() => void) | null>(null);
   // The face resting up, for the caption. The coin itself is painted directly.
   const [restFace, setRestFace] = useState<Face>('front');
+  // The float, glaze and radar loop forever, so WCAG 2.2.2 needs a visible way to stop them.
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const el = stage.current;
@@ -184,7 +187,7 @@ export function LogoCoin({
   }, []);
 
   return (
-    <figure ref={stage} className={cn('coin-stage', `coin-stage-${size}`, className)}>
+    <figure ref={stage} className={cn('coin-stage', `coin-stage-${size}`, className)} data-paused={paused || undefined}>
       {radar && <div className="coin-radar" aria-hidden="true" />}
       <span className="sr-only">
         The IEEE Sooners challenge coin: the crimson primary mark on one side and the blue secondary mark on the other.
@@ -211,6 +214,14 @@ export function LogoCoin({
         </span>
       </button>
       <span className="coin-shadow" aria-hidden="true" />
+      <button
+        type="button"
+        className="coin-motion-toggle"
+        aria-label={paused ? 'Play the coin animation' : 'Pause the coin animation'}
+        onClick={() => setPaused((value) => !value)}
+      >
+        {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+      </button>
       {caption && (
         <figcaption className="coin-caption" aria-hidden="true">
           {FACES[restFace].label}

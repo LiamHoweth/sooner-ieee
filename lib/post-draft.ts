@@ -39,6 +39,18 @@ export function autoSummary(blocks: Block[]) {
 }
 
 /** The first uploaded photo in the post, used as the cover when none is chosen. */
+/**
+ * Index of the first block with a photo that has no description, or -1. Published posts need
+ * alt text on every photo (WCAG 1.1.1); server/src/posts.ts refuses them the same way.
+ */
+export function firstMissingAlt(blocks: Block[]): number {
+  return blocks.findIndex(
+    (block) =>
+      (block.type === 'image' && block.uploadId && !block.alt.trim()) ||
+      (block.type === 'gallery' && block.images.some((image) => image.uploadId && !image.alt.trim())),
+  );
+}
+
 export function firstPhoto(blocks: Block[]): Photo | null {
   for (const block of blocks) {
     if (block.type === 'image' && block.uploadId) return { id: block.uploadId, url: block.url ?? '', alt: block.alt };

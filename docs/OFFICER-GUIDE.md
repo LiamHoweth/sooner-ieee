@@ -36,7 +36,8 @@ Posts appear on the site's **News** page. A quick one ("GBM Thursday, free pizza
    - **Publish now:** live straight away. You then get **View on site** and **Copy link**. Paste the
      link in Discord so members see it.
    - **Schedule…:** pick a date and time, then **Schedule post**. It appears by itself at that time.
-   - **Save draft:** private. Only officers can see it.
+   - **Save draft:** not listed on the site. Only officers can open the post, but photos you uploaded
+     have public addresses, so don't upload anything you wouldn't publish.
 
 The **add** row at the bottom has Text, Photo(s), Link button, Event details and Video.
 **More blocks** adds Heading, Quote, Callout, Stats, Two columns and Divider.
@@ -63,6 +64,11 @@ posts stay at the top of the News page). Formatting tips are there too.
 
 - **Unpublish:** open a live post and click **Unpublish**. It goes back to being a draft.
 - **Edit later:** live posts show **Update post**, and keep their original date when you update them.
+- **Take something down** (someone asks to be removed, or a photo or claim shouldn't be there):
+  unpublish the post, or remove the photo from it (or delete the post) and save. To delete the photo
+  itself, open **Reuse photos from the library**
+  and click the bin on that photo. It won't delete a photo while any post or draft still uses it. Browsers may keep a copy of a photo for
+  a while after you delete it. Reply to whoever asked once it's done.
 
 ## Photos
 
@@ -71,11 +77,15 @@ posts stay at the top of the News page). Formatting tips are there too.
   become a gallery. If the post already has an empty photo or gallery block, they fill that first.
 - **Reuse photos from the library** picks ones already uploaded, so you don't upload the same logo twice.
 - JPEG, PNG, WebP or GIF, up to 8 MB. Large photos are shrunk automatically before upload (GIFs are
-  not). You'll see progress while they upload, and a plain message if one is too big or the wrong kind.
+  not), which also removes location data from phone photos. You'll see progress while they upload,
+  and a plain message if one is too big or the wrong kind.
 - Fill in **Describe the photo for someone who can't see it** (for example, "Officers at the fall
-  involvement fair"). Screen readers read it aloud.
+  involvement fair"). Screen readers read it aloud. A post can't be published until every photo has
+  one.
 - Only post photos of people who are okay being online. Never post student IDs, emails or
   anything personal.
+- Only post photos you or another member took, or ones you have permission to use. Don't copy
+  pictures or logos from other websites. A sponsor's logo needs the sponsor's OK.
 
 ## Inbox
 
@@ -108,7 +118,9 @@ webmaster has set up email, the officers on the alert list also get an email for
    the treasurer.
 
 Only owners can export or delete messages and applications. Archived messages and declined
-applications are deleted automatically after two years.
+applications are deleted automatically after two years, so archive messages once they're answered.
+The site's Privacy page promises this. Delete exported CSVs once the treasurer is done with them.
+If someone asks to see or delete what they sent, an owner can find and delete it in the Inbox.
 
 ## Adding officers (owners)
 
@@ -125,6 +137,12 @@ You can still create an account with a temporary password using **Add with a pas
 
 ## Ground rules
 
-- Everything you publish is public and represents OU and IEEE. When in doubt, ask the president.
+- Everything you publish is public and speaks for the chapter, and readers connect it with OU and
+  IEEE. When in doubt, ask the president.
+- Nothing negative or unconfirmed about a named person, and no one's personal contact details.
+- Everything in a chapter calendar event (title, place, description) shows on the website's Events
+  page. Keep budgets, sign-up sheets and personal emails out of event descriptions.
+- If a message reports a problem using the site, or asks for an accommodation at an event, answer
+  it within a few days. The Privacy page tells visitors to use the contact form for both.
 - Never share your password. Every officer gets their own account, and the activity log records
   who did what.
