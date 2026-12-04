@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowRight, ArrowUpRight, Mail } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Mail, Send } from 'lucide-react';
 
 import { ContactForm } from '@/components/contact-form';
 import { PageHero } from '@/components/page-hero';
@@ -27,7 +27,11 @@ export default function ContactPage() {
         summary="Send the student officers a message, email the chapter, or keep up on the channels members already use."
         photo={chapterPhotos.microwaveNight}
       >
-        <a className="button button-light" href={`mailto:${chapter.email}`}>
+        <a className="button button-light" href="#message">
+          <Send aria-hidden="true" />
+          Send a message
+        </a>
+        <a className="text-link text-link-light contact-hero-email" href={`mailto:${chapter.email}`}>
           <Mail aria-hidden="true" />
           {chapter.email}
         </a>
@@ -44,6 +48,9 @@ export default function ContactPage() {
               Messages go to the student officers. Representing a company? Use the{' '}
               <a href={sitePath('/sponsors#apply')}>sponsor application</a>.
             </p>
+            <p>
+              Prefer your own inbox? Write to <a href={`mailto:${chapter.email}`}>{chapter.email}</a>.
+            </p>
           </div>
           <div data-reveal>
             <ContactForm />
@@ -51,37 +58,31 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section className="content-section" id="email" aria-labelledby="email-title">
-        <div className="site-container">
-          <div className="section-head" data-reveal>
-            <h2 className="display-title" id="email-title">
-              Email
-            </h2>
-            <p>Prefer your own inbox? Write to the chapter.</p>
+      {officerContacts.length > 0 && (
+        <section className="content-section" id="email" aria-labelledby="email-title">
+          <div className="site-container">
+            <div className="section-head" data-reveal>
+              <h2 className="display-title" id="email-title">
+                Email an officer
+              </h2>
+              <p>Write to an officer directly.</p>
+            </div>
+            <div className="people-grid" data-reveal>
+              {officerContacts.map((officer) => (
+                <article className="person-card" key={`${officer.role}-${officer.name}`}>
+                  {officer.image && <img src={officer.image} alt="" loading="lazy" />}
+                  <p className="person-role">{officer.role}</p>
+                  <h3>{officer.name}</h3>
+                  <a href={`mailto:${officer.email}`}>
+                    <Mail aria-hidden="true" />
+                    {officer.email}
+                  </a>
+                </article>
+              ))}
+            </div>
           </div>
-          <div className="people-grid" data-reveal>
-            <article className="person-card person-card-crimson">
-              <p className="person-role">Student officers</p>
-              <h3>Chapter email</h3>
-              <a href={`mailto:${chapter.email}`}>
-                <Mail aria-hidden="true" />
-                {chapter.email}
-              </a>
-            </article>
-            {officerContacts.map((officer) => (
-              <article className="person-card" key={`${officer.role}-${officer.name}`}>
-                {officer.image && <img src={officer.image} alt="" loading="lazy" />}
-                <p className="person-role">{officer.role}</p>
-                <h3>{officer.name}</h3>
-                <a href={`mailto:${officer.email}`}>
-                  <Mail aria-hidden="true" />
-                  {officer.email}
-                </a>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="content-section channels-section contact-channels" id="channels" aria-labelledby="channels-title">
         <div className="site-container">

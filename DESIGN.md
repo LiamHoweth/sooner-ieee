@@ -57,7 +57,7 @@ RaXPol storm radar and the National Weather Center.
   the back. It shows crimson at rest and its one toss lands crimson side up. Each face sets the logo disc inside a raised, bevelled metal rim tinted to the face
   colour; lighting on the white artwork makes it read as struck in relief. The edge is a ring of
   reeded strips, crimson metal on the front half and blue on the back. The radar rings behind it
-  follow the side facing the viewer. It is not interactive. It
+  follow the side facing the viewer. It is a "Flip the coin" button: a click or tap tosses it onto the other face (under reduced motion it just turns over). It
   appears in the home hero and the 404 page. Use it on dark
   (storm) grounds only.
 - The coin's lighting sits on top of the artwork; its shapes and flat colours stay as drawn.

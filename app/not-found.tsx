@@ -5,10 +5,12 @@ import { sitePath } from '@/lib/site-path';
 
 const destinations = [
   { href: '/', label: 'Home' },
+  { href: '/news', label: 'News' },
   { href: '/events', label: 'Events' },
   { href: '/projects', label: 'Projects' },
   { href: '/about', label: 'About' },
   { href: '/sponsors', label: 'Sponsors' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export default function NotFound() {
@@ -31,7 +33,8 @@ export default function NotFound() {
             ))}
           </nav>
         </div>
-        <LogoCoin size="feature" />
+        {/* No caption here: the face label reads like a spec sheet on an error page. */}
+        <LogoCoin className="not-found-coin" size="feature" caption={false} />
       </div>
     </main>
   );
