@@ -81,7 +81,6 @@ export default function AboutPage() {
             <h2 className="display-title" id="leadership-title">
               Leadership
             </h2>
-            <p>A direct line to the people running the branch.</p>
           </div>
         </div>
         {officers.length > 0 ? (

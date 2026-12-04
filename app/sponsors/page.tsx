@@ -71,10 +71,6 @@ export default function SponsorsPage() {
               <dd>{achievements[0].title}, 2026</dd>
             </div>
             <div>
-              <dt>Branch size</dt>
-              <dd>More than 50 members</dd>
-            </div>
-            <div>
               <dt>Home</dt>
               <dd>Gallogly College of Engineering, Norman</dd>
             </div>

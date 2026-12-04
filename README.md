@@ -7,7 +7,7 @@ sponsorship, a contact form, and an officer-only admin area.
 
 | Piece | Where it lives | What it does |
 |---|---|---|
-| Website | `app/`, `components/`, `lib/` → Railway (`ieee-sooners-web`, built by `deploy/web/`): https://ieee-sooners-web-production.up.railway.app. The GitHub Pages workflow was removed on 2026-12-03; the last Pages copy stays up until it's unpublished in the repo settings. | Static site built with Vinext (Next.js-style React). Deploys on every push to `main`. |
+| Website | `app/`, `components/`, `lib/` → Cloudflare (`ieee-sooners-web`, config in `deploy/cloudflare/`): https://ieeesooners.org | Static site built with Vinext (Next.js-style React). Deploys after CI passes on `main`. |
 | API | `server/` → Railway | Node service with SQLite on a Railway volume. Stores posts, images, admin accounts and sponsor applications. |
 | Events | Public Google Calendar `ieee.sooner@gmail.com` | Pulled in at build time and embedded on the Events page. |
 

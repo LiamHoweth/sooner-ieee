@@ -1,12 +1,12 @@
 # Backend (API on Railway)
 
-The website is static (served by Caddy on Railway, `ieee-sooners-web`). Everything officers change while the site is running goes
+The website is static files on Cloudflare (`ieee-sooners-web`, at https://ieeesooners.org). Everything officers change while the site is running goes
 through a small API in `server/`, hosted on Railway: news posts, images, admin accounts, sponsor
 applications and contact messages.
 
 ```
 Visitor / officer browser
-   │  static pages from Railway "ieee-sooners-web" (deploy/web/, Caddy)
+   │  static pages from Cloudflare "ieee-sooners-web" (deploy/cloudflare/)
    │  JSON + images from the API (https://<railway-domain>)
    ▼
 Railway service "ieee-sooners-api"  (server/, Node 22+, Hono)
@@ -140,9 +140,9 @@ Set these in Railway → service → **Variables**. Never commit real values.
 | `NODE_ENV` | `production` | |
 | `DATA_DIR` | `/data` | **Required.** The volume mount path. The service refuses to start without it in production. |
 | `PUBLIC_API_URL` | `https://ieee-sooners-api.up.railway.app` | The service's public URL, used for image links. |
-| `ALLOWED_ORIGINS` | `https://ieee-sooners-web-production.up.railway.app` | Scheme and host only, no path. Add a custom domain here if you get one. Don't list `https://liamhoweth.github.io`: every Pages site on that account shares that origin. |
-| `SITE_URL` | `https://ieee-sooners-web-production.up.railway.app` | |
-| `ADMIN_URL` | `https://ieee-sooners-web-production.up.railway.app/admin` | Used in invite and password-reset emails. |
+| `ALLOWED_ORIGINS` | `https://ieeesooners.org,https://www.ieeesooners.org` | Scheme and host only, no path. Don't list shared hosting origins such as `https://liamhoweth.github.io`: every site there shares that origin. |
+| `SITE_URL` | `https://ieeesooners.org` | |
+| `ADMIN_URL` | `https://ieeesooners.org/admin` | Used in invite and password-reset emails. |
 | `BOOTSTRAP_OWNER_USERNAME` | `liam` | Creates the first owner **only when no admins exist**. Remove it after the first deploy. |
 | `BOOTSTRAP_OWNER_EMAIL` | `you@gmail.com` | |
 | `BOOTSTRAP_OWNER_PASSWORD_HASH` | `scrypt-v2$…` | From `cd server && npm run hash-password`. |
@@ -206,13 +206,12 @@ Without email the site works the same, except:
 | Service | `ieee-sooners-api`, deployed from GitHub `LiamHoweth/sooner-ieee`, branch `main`, root `/server` |
 | Public URL | https://ieee-sooners-api-production.up.railway.app |
 | Volume | `ieee-sooners-api-volume`, 5 GB, mounted at `/data` (the API refuses to deploy without it) |
-| Website service | `ieee-sooners-web`, from the repo root, at https://ieee-sooners-web-production.up.railway.app |
-| Website variable | `NEXT_PUBLIC_API_URL` on `ieee-sooners-web` (a reference to the API's domain). Caddy also reads it at runtime for the Content-Security-Policy |
-| API site links | `SITE_URL` and `ADMIN_URL` point at the Railway website (invite links, password resets) |
+| Website | Cloudflare Worker `ieee-sooners-web` (static assets) at https://ieeesooners.org, see **Website on Cloudflare** |
+| API site links | `SITE_URL` and `ADMIN_URL` point at https://ieeesooners.org (invite links, password resets) |
 
 Pushes to `main` that change `server/**` redeploy the API automatically (confirmed 2026-11-27: it
-starts building within seconds of a merge). Website-only pushes redeploy `ieee-sooners-web`. The
-GitHub Pages workflow was removed on 2026-12-03 (see step 7 below). The `BOOTSTRAP_OWNER_*` variables were removed on 2026-11-27
+starts building within seconds of a merge). The website deploys to Cloudflare from GitHub Actions
+after CI passes on `main`. The `BOOTSTRAP_OWNER_*` variables were removed on 2026-11-27
 after admins existed.
 
 **Railway CLI on Windows:** `railway config plan/apply` can fail with "requires Railway CLI 5.42.1
@@ -220,51 +219,34 @@ or newer" even on a newer CLI. The IaC package re-runs the CLI through the `_` e
 which Git Bash points at a script Node can't execute. Run it from PowerShell with
 `$env:_ = "<path to>\@railway\cli\bin\railway.exe"` first.
 
-## Website on Railway (replacing GitHub Pages)
+## Website on Cloudflare
 
-The website runs as a second service in the same Railway project, so the site and API live in one
-place. **Status (2026-11-27): live at https://ieee-sooners-web-production.up.railway.app.** Steps
-1–6 below are done (no custom domain yet). Step 7: the Pages deploy workflow was removed on
-2026-12-03 because the admin page there shared a browser origin with the account's other Pages
-sites. Turning Pages off in the repository settings, and removing its origin from
-`ALLOWED_ORIGINS`, finish it.
+The website is plain files (`dist/client`) served by a Cloudflare Worker with static assets, on the
+chapter's Cloudflare account, which also holds the `ieeesooners.org` domain. **Live since
+2026-12-03.** Before that it ran on Railway (`ieee-sooners-web`, removed 2026-12-03) and, earlier,
+on GitHub Pages (workflow removed 2026-12-03).
 
 | | |
 |---|---|
-| Service | `ieee-sooners-web`, from GitHub `LiamHoweth/sooner-ieee`, branch `main`, repo root |
-| Build | `deploy/web/Dockerfile`: Node 22 runs `npm ci && npm run build`, then Caddy 2 serves `dist/client` |
-| Server config | `deploy/web/Caddyfile`: `/about` serves `about.html`, unknown paths get `404.html`, hashed `/_next/static` files cache for a year, pages revalidate on every load, `/health` for Railway, security headers (HSTS, CSP, frame blocking, Permissions-Policy) |
+| Worker | `ieee-sooners-web` on the chapter Cloudflare account, config `deploy/cloudflare/wrangler.jsonc` |
+| Addresses | https://ieeesooners.org and https://www.ieeesooners.org (Worker custom domains; Cloudflare manages their DNS records and certificates) |
+| Deploy | `npm run deploy` (`scripts/deploy-cloudflare.mjs`): builds with `NEXT_PUBLIC_API_URL` set to the production API, refuses to deploy a build that points at localhost, writes `dist/client/_headers`, then runs `wrangler deploy` |
+| Automatic deploys | `.github/workflows/deploy-cloudflare.yml` runs `npm run deploy` after CI passes on a push to `main`. It needs the repo secret `CLOUDFLARE_API_TOKEN` and the repo variable `CLOUDFLARE_ACCOUNT_ID` |
+| Pages and 404s | `/about` serves `about.html` (`/about.html` redirects there); unknown paths get `404.html` |
+| Headers | `scripts/cloudflare-headers.mjs` writes `_headers`: HSTS, CSP (only this site, the API, the calendar and YouTube/Vimeo embeds), frame blocking, Permissions-Policy, COOP, and a year of caching for hashed `/_next/static` files. A new embed host needs a `frame-src` entry there |
 | Script policy | `npm run build` ends with `scripts/csp.mjs`, which adds a `<meta>` CSP to every page allowing only `/_next` scripts and that page's own inline scripts by hash. Injected scripts are refused |
-| Image | Base images pinned by digest; Caddy runs as an unprivileged user on `$PORT` (8080 by default) |
-| Redeploys | Every push to `main` (no watch patterns). A `['/**', '!/server/**']` rule made Railway skip merged PRs that changed the site, so it was removed on 2026-11-27 |
-| Variable | `NEXT_PUBLIC_API_URL` = the API's public `https://` address. It's baked in at build time, so changing it needs a redeploy |
+| API address | Baked in at build time. If the API moves, change the default in `scripts/deploy-cloudflare.mjs` (or set `NEXT_PUBLIC_API_URL` in the workflow) and redeploy |
 
-A Dockerfile is used instead of Railpack's auto-detection because the root `package.json` has a
-Cloudflare `start` script and a `public/` folder, either of which Railpack could mistake for the app.
-No base path is needed: `next.config.ts` adds `/sooner-ieee` only on GitHub Actions.
+**Deploy token** (for the GitHub workflow): in Cloudflare, **My Profile → API Tokens → Create
+Token → Edit Cloudflare Workers**, limited to the chapter account and the `ieeesooners.org` zone.
+Save it with `gh secret set CLOUDFLARE_API_TOKEN` (it prompts for the value; never paste it into a
+file or chat). Rotate it at each handoff.
 
-**Cutover, in order:**
+**Deploy by hand:** `npx wrangler login` (approve in the browser, on the chapter account), then
+`npm run deploy` from the repo root.
 
-1. Merge the branch that adds `deploy/web/` into `main`.
-2. From `server/`, run `railway config plan`. It must say `0 to destroy` (expected: create
-   `ieee-sooners-web`, and set the API's `/data` mount guard and restart policy). Then
-   `railway config apply`.
-3. Set the variable and give the service a domain:
-   - `railway variable set 'NEXT_PUBLIC_API_URL=https://${{ieee-sooners-api.RAILWAY_PUBLIC_DOMAIN}}' --service ieee-sooners-web`
-   - `railway domain --service ieee-sooners-web`
-4. On the API, add the new site address to `ALLOWED_ORIGINS` (keep the GitHub Pages origin until
-   Pages is off), and set `SITE_URL` to it and `ADMIN_URL` to `<site>/admin`.
-5. Check every page, `/post?slug=<a real post>`, admin sign-in, an image upload, and the contact and
-   sponsor forms on the new address.
-6. Point `metadataBase` in `app/layout.tsx` at the final address. Then, once a custom domain is
-   chosen, add it to the web service (and an `api.` subdomain to the API) and repeat step 4.
-7. Turn off GitHub Pages (the workflow was removed on 2026-12-03; then Settings → Pages → unpublish)
-   and remove its origin from `ALLOWED_ORIGINS`.
-
-To test the server config locally: `npm run build`, then run `caddy run --config deploy/web/Caddyfile`
-with `SITE_ROOT` set to the absolute path of `dist/client`. The path must contain no spaces, so use a
-symlink if needed. Set `NEXT_PUBLIC_API_URL` for Caddy too, since the Content-Security-Policy only
-allows that API origin (and drop `upgrade-insecure-requests` when testing over plain `http://`).
+**Roll back:** in Cloudflare, **Workers & Pages → ieee-sooners-web → Deployments**, pick an earlier
+version and deploy it.
 
 ## Infrastructure as code
 
@@ -312,10 +294,10 @@ removed. Nothing reads it any more.
    - If the repo has a new owner, change the `github('…')` line in `.railway/railway.ts` first.
    - Railway's GitHub app must have access to the repo.
 6. Check `https://<domain>/api/health`. It should return `{"ok":true,…}`.
-7. Set up the website service (`ieee-sooners-web`, see **Website on Railway**) with
-   `NEXT_PUBLIC_API_URL` = `https://<domain>`, and add its address to the API's `ALLOWED_ORIGINS`.
+7. Point the website at the new API (see **Website on Cloudflare**: `NEXT_PUBLIC_API_URL` in
+   `scripts/deploy-cloudflare.mjs`), redeploy it, and add its address to the API's `ALLOWED_ORIGINS`.
 8. Sign in at `<site>/admin` with the bootstrap owner, then delete the `BOOTSTRAP_OWNER_*` variables.
-9. Under each service's **Settings**, turn on **Wait for CI** so a failing check blocks deploys.
+9. Under the API service's **Settings**, turn on **Wait for CI** so a failing check blocks deploys.
 
 ## Adding the first owner to an existing deployment
 

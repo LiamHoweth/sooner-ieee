@@ -4,7 +4,7 @@
 // working while any injected script is refused.
 //
 // The policy is a <meta> tag, so it also applies where response headers can't be set (GitHub
-// Pages). The web server's Content-Security-Policy header (deploy/web/Caddyfile) covers the
+// Pages). The Content-Security-Policy header (scripts/cloudflare-headers.mjs) covers the
 // other directives. Browsers enforce both, so a script must pass each one.
 //
 // Usage: node scripts/csp.mjs [dir]   (default dist/client; runs after `vinext build`)

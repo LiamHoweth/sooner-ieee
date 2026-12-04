@@ -11,7 +11,8 @@
     "start": "wrangler dev --config dist/server/wrangler.json",
     "test": "vitest run",
     "lint": "oxlint app lib components --ignore-pattern 'components/ui/**'",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "deploy": "node scripts/deploy-cloudflare.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",

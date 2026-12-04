@@ -39,7 +39,7 @@ export default function ContactPage() {
             <h2 className="display-title" id="message-title">
               Send a message
             </h2>
-            <p className="lead-copy">Membership, events, press or anything else. Pick a topic and write a few lines.</p>
+            <p className="lead-copy">Got a question, an idea, or just want to say hi? Drop us a note.</p>
             <p>
               Messages go to the student officers. Representing a company? Use the{' '}
               <a href={sitePath('/sponsors#apply')}>sponsor application</a>.

@@ -1591,23 +1591,47 @@ fieldset.post-filter {
 }
 
 /* Empty, not-connected and error states share one designed card. The rings
-   echo the radar sweep behind the coin. */
+   echo the radar sweep behind the coin and are centered on the logo (see
+   .news-soon-mark-wrap), wherever the layout puts it. */
 .news-soon {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2rem 3rem;
   padding: clamp(2rem, 5vw, 4rem);
   overflow: hidden;
+  background: var(--crimson);
+  color: var(--white);
+}
+
+.news-soon-mark-wrap {
+  position: relative;
+  display: inline-flex;
+  justify-self: center;
+  margin-right: clamp(0rem, 3vw, 2.5rem);
+}
+
+/* Big enough to reach every corner of the card from any logo position; the
+   card's overflow: hidden trims it. */
+.news-soon-mark-wrap::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 320rem;
+  height: 320rem;
+  content: "";
+  pointer-events: none;
   background:
     repeating-radial-gradient(
-      circle at 88% 50%,
+      circle at center,
       transparent 0 3.75rem,
       rgb(255 255 255 / 8%) 3.75rem calc(3.75rem + 1px)
     ),
-    radial-gradient(circle at 88% 50%, rgb(255 255 255 / 14%), transparent 40%),
-    var(--crimson);
-  color: var(--white);
+    radial-gradient(circle at center, rgb(255 255 255 / 14%), transparent 38rem);
+  transform: translate(-50%, -50%);
 }
 
 .news-soon-copy {
@@ -1648,7 +1672,6 @@ fieldset.post-filter {
 .news-soon-mark {
   width: clamp(7rem, 14vw, 11rem);
   height: clamp(7rem, 14vw, 11rem);
-  margin-right: clamp(0rem, 3vw, 2.5rem);
   filter: drop-shadow(0 14px 26px rgb(0 0 0 / 40%));
 }
 
@@ -1749,11 +1772,15 @@ fieldset.post-filter {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .news-soon-mark {
+  .news-soon-mark-wrap {
     order: -1;
+    justify-self: start;
+    margin: 0;
+  }
+
+  .news-soon-mark {
     width: 5rem;
     height: 5rem;
-    margin: 0;
   }
 
   .news-soon .button {

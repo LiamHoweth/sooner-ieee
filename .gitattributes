@@ -1,5 +1,5 @@
-# Keep LF everywhere (the repo is edited on macOS and Windows). CRLF breaks the Dockerfile,
-# Caddyfile and shell steps in the GitHub workflows.
+# Keep LF everywhere (the repo is edited on macOS and Windows). CRLF breaks shell steps in
+# the GitHub workflows.
 * text=auto eol=lf
 
 *.png binary
