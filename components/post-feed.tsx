@@ -112,20 +112,42 @@ function FeedSkeleton({ cards }: { cards: number }) {
   );
 }
 
-/** Shown when there are no posts yet, and when the API is missing or down. */
-function NewsComingSoon() {
+type NoticeAction = { href: string; label: string; external?: boolean };
+
+/**
+ * The designed card behind the empty, not-connected and error states (News page
+ * and post page). Crimson by default; `storm` sits it on the dark storm ground
+ * where crimson bands already surround it.
+ */
+export function NewsNotice({
+  kicker,
+  title,
+  children,
+  action,
+  tone = 'crimson',
+  headingLevel: Heading = 'h3',
+}: {
+  kicker?: string;
+  title: string;
+  children: React.ReactNode;
+  action: NoticeAction;
+  tone?: 'crimson' | 'storm';
+  headingLevel?: 'h2' | 'h3';
+}) {
+  const Icon = action.external ? ArrowUpRight : ArrowRight;
   return (
-    <div className="news-soon">
+    <div className={tone === 'storm' ? 'news-soon news-soon-storm' : 'news-soon'}>
       <div className="news-soon-copy">
-        <p className="news-soon-kicker">Coming soon</p>
-        <h3>Officer updates will appear here.</h3>
-        <p>
-          Event recaps, opportunities and project news from the officers. Until the first one lands, Discord is where
-          the chapter talks day to day.
-        </p>
-        <a className="button button-light" href={discord.href} target="_blank" rel="noreferrer">
-          Join the Discord
-          <ArrowUpRight aria-hidden="true" />
+        {kicker && <p className="news-soon-kicker">{kicker}</p>}
+        <Heading className="news-soon-title">{title}</Heading>
+        <p>{children}</p>
+        <a
+          className="button button-light"
+          href={action.href}
+          {...(action.external ? { target: '_blank', rel: 'noreferrer' } : {})}
+        >
+          {action.label}
+          <Icon aria-hidden="true" />
         </a>
       </div>
       {/* The rings are drawn by this wrapper, so they stay centered on the logo at every width. */}
@@ -136,13 +158,30 @@ function NewsComingSoon() {
   );
 }
 
+const discordAction: NoticeAction = { href: discord.href, label: 'Join the Discord', external: true };
+
+/** The News page when there are no posts yet, or when the API is missing or down. */
+function NewsComingSoon({ failed }: { failed: boolean }) {
+  return failed ? (
+    <NewsNotice kicker="News" title="Posts didn't load." action={discordAction} tone="storm" headingLevel="h2">
+      Refresh in a minute. Meanwhile, Discord is where the chapter talks day to day.
+    </NewsNotice>
+  ) : (
+    <NewsNotice kicker="Coming soon" title="No posts yet." action={discordAction} tone="storm" headingLevel="h2">
+      Event recaps, opportunities and project news from the officers will appear here. Until the first one lands,
+      Discord is where the chapter talks day to day.
+    </NewsNotice>
+  );
+}
+
 /** Every published post: a featured story, then a grid, with category chips. */
 export function PostFeed() {
   const state = usePosts(50);
   const [category, setCategory] = useState<string>('All');
 
   if (state.status === 'loading') return <FeedSkeleton cards={3} />;
-  if (state.status === 'error' || state.posts.length === 0) return <NewsComingSoon />;
+  if (state.status === 'error') return <NewsComingSoon failed />;
+  if (state.posts.length === 0) return <NewsComingSoon failed={false} />;
 
   const counts = new Map<string, number>();
   for (const post of state.posts) counts.set(post.category, (counts.get(post.category) ?? 0) + 1);
@@ -185,15 +224,21 @@ export function PostFeed() {
   );
 }
 
-/** The home page's News section: the lead story, the next three, and a link to the rest. */
+/**
+ * The home page's News section: the lead story, the next three, and a link to the rest.
+ * It renders nothing while loading and when there is nothing to show (no posts, no
+ * API), so the home page never fills a screen with an empty state; /news keeps it.
+ */
 export function LatestPosts() {
   const state = usePosts(4);
-  const { featured, rest } = state.status === 'ready' ? splitFeatured(state.posts) : { featured: undefined, rest: [] };
+  if (state.status !== 'ready') return null;
+  const { featured, rest } = splitFeatured(state.posts);
+  if (!featured) return null;
 
   return (
     <section className="news-section" id="news" aria-labelledby="home-news-title">
       <div className="site-container">
-        <div className="section-head" data-reveal>
+        <div className="section-head">
           <h2 className="display-title" id="home-news-title">
             News
           </h2>
@@ -203,22 +248,16 @@ export function LatestPosts() {
             <ArrowRight aria-hidden="true" />
           </a>
         </div>
-        {state.status === 'loading' ? (
-          <FeedSkeleton cards={3} />
-        ) : featured ? (
-          <div className="news-layout">
-            <FeaturedPost post={featured} />
-            {rest.length > 0 && (
-              <div className="post-grid">
-                {rest.slice(0, 3).map((post) => (
-                  <PostCard key={post.id} post={post} />
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <NewsComingSoon />
-        )}
+        <div className="news-layout">
+          <FeaturedPost post={featured} />
+          {rest.length > 0 && (
+            <div className="post-grid">
+              {rest.slice(0, 3).map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

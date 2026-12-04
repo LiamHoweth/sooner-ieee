@@ -57,7 +57,7 @@ RaXPol storm radar and the National Weather Center.
   the back. It shows crimson at rest and its one toss lands crimson side up. Each face sets the logo disc inside a raised, bevelled metal rim tinted to the face
   colour; lighting on the white artwork makes it read as struck in relief. The edge is a ring of
   reeded strips, crimson metal on the front half and blue on the back. The radar rings behind it
-  follow the side facing the viewer. It is not interactive. It
+  follow the side facing the viewer. It is a "Flip the coin" button: a click or tap tosses it onto the other face (under reduced motion it just turns over). It
   appears in the home hero and the 404 page. Use it on dark
   (storm) grounds only.
 - The coin's lighting sits on top of the artwork; its shapes and flat colours stay as drawn.
@@ -88,7 +88,7 @@ to appear, and may not be sponsors now). To add one, run `node scripts/prepare-p
 (it rotates, resizes to 1600px and strips all metadata, including GPS location), then add it with
 specific alt text naming the event and month. Chapter photos need no credit line.
 
-Crops change with the screen. Page heroes are always 4:3, so pre-crop those to 4:3 with the
+Crops change with the screen. Page heroes are 4:3 (phones crop them to 16:9 around the same focal point), so pre-crop those to 4:3 with the
 script's crop argument. Tiles and the Projects photos run from about 0.8:1 to 1.66:1 depending on
 width, and full-bleed bands from 0.4:1 on phones to 2.8:1 on wide screens. For those, prefer
 landscape photos and set `position` in `lib/photos.ts` so faces stay in frame. Check every slot at

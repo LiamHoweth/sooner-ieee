@@ -84,6 +84,13 @@
   --radius: 0.25rem;
 }
 
+/* Phones: about 112px between sections instead of 160px. */
+@media (max-width: 700px) {
+  :root {
+    --section: 3.5rem;
+  }
+}
+
 /* -------------------------------------------------------------------- base */
 * {
   box-sizing: border-box;
@@ -446,6 +453,8 @@ svg {
 
 .mobile-menu-trigger {
   display: none !important;
+  /* Square like every other button, so the focus ring is square too. */
+  border-radius: 0 !important;
   color: var(--white) !important;
 }
 
@@ -473,9 +482,9 @@ svg {
 }
 
 .mobile-nav-mark {
-  width: 4.5rem;
-  height: 4.5rem;
-  margin-bottom: 1rem;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.75rem;
 }
 
 .mobile-nav-sheet [data-slot='sheet-title'] {
@@ -492,39 +501,103 @@ svg {
   font-family: var(--font-ui);
 }
 
+/* 44px and pinned to the sheet's top-right corner while the links scroll under it.
+   Fixed works because the sheet is right-anchored and only transformed while it
+   slides (then the sheet itself is the containing block, same corner). A crimson
+   ground keeps scrolled links from showing through; hover only lightens it, so
+   the white X stays visible (iOS keeps :hover after a tap). */
 .mobile-nav-sheet [data-slot='sheet-close'] {
+  position: fixed;
+  z-index: 1;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0;
+  background: var(--crimson);
+  color: var(--white);
+}
+
+.mobile-nav-sheet [data-slot='sheet-close'] svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.mobile-nav-sheet [data-slot='sheet-close']:hover,
+.mobile-nav-sheet [data-slot='sheet-close']:focus-visible {
+  background: linear-gradient(rgb(255 255 255 / 14%) 0 0) var(--crimson);
   color: var(--white);
 }
 
 .mobile-nav-sheet nav {
   display: flex;
   flex-direction: column;
-  margin-top: 2rem;
+  margin-top: 1.25rem;
 }
 
-.mobile-nav-list > li > a {
+.mobile-nav-row {
   display: flex;
-  min-height: 3.75rem;
   align-items: center;
-  border-bottom: 1px solid rgb(255 255 255 / 25%);
+  gap: 0.5rem;
+}
+
+.mobile-nav-row > a {
+  display: flex;
+  min-height: 3.5rem;
+  flex: 1;
+  align-items: center;
   font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 700;
   text-transform: uppercase;
 }
 
-.mobile-nav-list > li > a[aria-current] {
+.mobile-nav-row > a[aria-current] {
   color: var(--cream);
   text-decoration: underline;
   text-decoration-thickness: 3px;
   text-underline-offset: 0.2em;
 }
 
+/* Shows or hides a page's section links. */
+.mobile-nav-toggle {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.mobile-nav-toggle:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+.mobile-nav-toggle svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  transition: rotate 200ms ease;
+}
+
+.mobile-nav-toggle[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
 .mobile-nav-join {
   width: 100%;
-  margin-top: 2rem;
+  margin-top: 1.5rem;
   background: var(--white);
   color: var(--crimson);
+}
+
+/* A plain scrim behind the menu (the shared Sheet blurs the page; dialogs keep that). */
+[data-slot='sheet-portal']:has(.mobile-nav-sheet) [data-slot='sheet-overlay'] {
+  background: rgb(0 0 0 / 40%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* ------------------------------------------------------------ chapter mark */
@@ -882,7 +955,9 @@ figure:hover > .chapter-logo-spin,
 
 .home-hero h1 {
   font-family: var(--font-display);
-  font-size: min(var(--fs-hero), 11svh);
+  /* svh keeps it in proportion on short screens; the floor keeps it a headline on
+     short landscape phones. */
+  font-size: max(2.75rem, min(var(--fs-hero), 11svh));
   font-weight: 800;
   line-height: 0.84;
   letter-spacing: -0.01em;
@@ -953,6 +1028,7 @@ figure:hover > .chapter-logo-spin,
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .next-up-meta {
@@ -1066,6 +1142,23 @@ figure:hover > .chapter-logo-spin,
   animation: mark-spin 1300ms 500ms var(--ease-out) both;
 }
 
+/* Phones: a shorter lead and a 16:9 crop so the page content comes up sooner.
+   The offset frame follows the photo; the mark shrinks to stay a badge. */
+@media (max-width: 700px) {
+  .page-hero-lead {
+    font-size: 1.5rem;
+  }
+
+  .page-hero-photo {
+    aspect-ratio: 16 / 9;
+  }
+
+  .page-hero-mark {
+    bottom: -1.5rem;
+    width: 4.5rem;
+  }
+}
+
 /* ------------------------------------------------------------- event list */
 .event-list {
   display: grid;
@@ -1076,6 +1169,7 @@ figure:hover > .chapter-logo-spin,
 }
 
 .event-row {
+  position: relative;
   display: grid;
   grid-template-columns: 6.5rem minmax(0, 1fr) auto;
   align-items: stretch;
@@ -1131,6 +1225,28 @@ figure:hover > .chapter-logo-spin,
   line-height: 1.25;
 }
 
+/* The title is the row's only link; this stretches it over the whole card. */
+.event-title-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.event-title-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.event-title-link:focus-visible {
+  outline: none;
+}
+
+.event-title-link:focus-visible::after {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
 .event-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1179,7 +1295,8 @@ figure:hover > .chapter-logo-spin,
     color 180ms ease;
 }
 
-.event-link:hover {
+.event-row:hover .event-link,
+.event-row:focus-within .event-link {
   background: var(--crimson);
   color: var(--white);
 }
@@ -1439,13 +1556,9 @@ figure:hover > .chapter-logo-spin,
   border-bottom: 1px solid rgb(255 255 255 / 25%);
 }
 
-.mobile-nav-list > li > a {
-  border-bottom: 0;
-}
-
 .mobile-nav-sub {
   display: grid;
-  margin: -0.35rem 0 0.9rem 0.15rem;
+  margin: -0.25rem 0 0.75rem 0.15rem;
   padding-left: 0.9rem;
   border-left: 2px solid rgb(255 255 255 / 35%);
 }
@@ -1466,6 +1579,10 @@ figure:hover > .chapter-logo-spin,
   text-underline-offset: 0.25em;
 }
 
+.mobile-nav-sub[hidden] {
+  display: none;
+}
+
 /* Seven items, three chevrons and the Join button need more room than the old nav. */
 @media (max-width: 1500px) {
   .brand-lockup-branch {
@@ -1480,6 +1597,8 @@ figure:hover > .chapter-logo-spin,
 
   .mobile-menu-trigger {
     display: inline-flex !important;
+    width: 2.75rem !important;
+    height: 2.75rem !important;
   }
 }
 
@@ -1606,6 +1725,12 @@ fieldset.post-filter {
   color: var(--white);
 }
 
+/* On the News page and post page the card sits among crimson bands, so it takes
+   the dark storm ground instead; the rings and logo read the same on it. */
+.news-soon-storm {
+  background: var(--storm);
+}
+
 .news-soon-mark-wrap {
   position: relative;
   display: inline-flex;
@@ -1652,7 +1777,7 @@ fieldset.post-filter {
   text-transform: uppercase;
 }
 
-.news-soon h3 {
+.news-soon-title {
   font-family: var(--font-display);
   font-size: var(--fs-title);
   font-weight: 800;
@@ -1682,10 +1807,27 @@ fieldset.post-filter {
   justify-content: space-between;
   gap: 1rem;
   font-family: var(--font-ui);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.35;
   color: var(--gray);
+}
+
+/* The radio group's message only takes room when there is an error. */
+.apply-levels .contact-msg:not(.contact-msg-error) {
+  display: none;
+}
+
+.apply-levels[data-invalid] label {
+  border-left-color: #b42318;
+}
+
+/* The hero's secondary action: the address as a plain link beside "Send a message". */
+.contact-hero-email {
+  min-height: 2.75rem;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .apply-form .contact-msg.contact-msg-error {
@@ -1709,11 +1851,17 @@ fieldset.post-filter {
   align-content: start;
 }
 
+/* White after the fog message section; fog again if the officer email section
+   (white, shown only when officers list emails) sits between them. */
 .contact-channels {
+  background: var(--white);
+}
+
+#email + .contact-channels {
   background: var(--fog);
 }
 
-.contact-channels .channel-card {
+#email + .contact-channels .channel-card:not(:hover) {
   background: var(--white);
 }
 
@@ -1731,8 +1879,9 @@ fieldset.post-filter {
 }
 
 /* ------------------------------------------------------- footer additions */
+/* Both contact links are full rows now (see .footer-email), so no extra gap. */
 .footer-message {
-  margin-top: 0.6rem;
+  margin-top: 0;
 }
 
 .footer-message svg {
@@ -1781,6 +1930,11 @@ fieldset.post-filter {
   .news-soon-mark {
     width: 5rem;
     height: 5rem;
+  }
+
+  /* Two lines at most at 360px. */
+  .news-soon-title {
+    font-size: clamp(2.25rem, 10vw, var(--fs-title));
   }
 
   .news-soon .button {
@@ -1977,6 +2131,15 @@ fieldset.post-filter {
   width: 1rem;
 }
 
+/* Phones: the three cards stack, so they get tighter and lighter. */
+@media (max-width: 700px) {
+  .join-card {
+    gap: 0.5rem;
+    padding: 1.25rem;
+    border-top-width: 4px;
+  }
+}
+
 .join-note {
   margin-top: 2rem;
   color: rgb(255 255 255 / 90%);
@@ -2103,6 +2266,13 @@ fieldset.post-filter {
   margin-top: 2rem;
 }
 
+@media (max-width: 700px) {
+  /* The agenda view is short; a 32rem frame left a tall empty box on phones. */
+  .calendar-embed-frame {
+    height: 24rem;
+  }
+}
+
 /* --------------------------------------------------------------- projects */
 .manifesto {
   padding-block: clamp(4rem, 8vw, 7rem);
@@ -2217,9 +2387,52 @@ fieldset.post-filter {
   display: block;
   margin-top: 0.5rem;
   font-family: var(--font-ui);
-  font-size: var(--fs-small);
+  font-size: 1rem;
   font-weight: 600;
-  color: var(--gray);
+  color: var(--charcoal);
+}
+
+@media (max-width: 700px) {
+  .manifesto blockquote {
+    font-size: 1.375rem;
+  }
+
+  /* Heading and lead first, then the photo, then the list. The copy column
+     dissolves into the grid so its pieces can be ordered around the photo. */
+  .track-grid {
+    gap: 0;
+  }
+
+  .track-copy {
+    display: contents;
+  }
+
+  .track-grid .display-title {
+    order: 1;
+  }
+
+  .track-lead {
+    order: 2;
+  }
+
+  /* Specific enough to beat the 900px block's flip reset further down. */
+  .track-section .track-grid .track-photo {
+    order: 3;
+    margin-top: 2rem;
+  }
+
+  .track-list {
+    order: 4;
+  }
+
+  /* The 01/02/03 counters cost 4rem of a narrow column. */
+  .track-list li {
+    padding-left: 0;
+  }
+
+  .track-list li::before {
+    content: none;
+  }
 }
 
 .cta-band {
@@ -2475,8 +2688,9 @@ fieldset.post-filter {
 
 .officer-tile-major {
   margin-top: 0.25rem;
-  font-size: var(--fs-small);
-  color: var(--gray);
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--charcoal);
 }
 
 .officer-tile a,
@@ -2509,6 +2723,7 @@ fieldset.post-filter {
 }
 
 .officer-strip-contact {
+  min-height: 2.75rem;
   margin-top: 0;
 }
 
@@ -2626,6 +2841,20 @@ fieldset.post-filter {
 
 .recognition-list li:first-child p {
   color: rgb(255 255 255 / 88%);
+}
+
+@media (max-width: 700px) {
+  .officer-tile .person-role {
+    font-size: 0.9375rem;
+  }
+
+  /* A smaller offset block, and room for it, so the crimson never crosses the
+     page margin. */
+  .mission-photo img,
+  .recognition-photo img {
+    width: calc(100% - 0.75rem);
+    box-shadow: 0.75rem 0.75rem 0 var(--crimson);
+  }
 }
 
 .channel-grid {
@@ -2881,17 +3110,27 @@ fieldset.post-filter {
   color: var(--cream);
 }
 
+/* Each link is a 44px row, so the rows need no gap between them. */
 .footer-column nav {
   display: grid;
   justify-items: start;
-  gap: 0.5rem;
+  gap: 0;
 }
 
 .footer-column nav a,
 .footer-email {
   display: inline-flex;
+  min-height: 2.75rem;
   align-items: center;
   gap: 0.35rem;
+}
+
+/* Block-level, so the address and "Send a message" always stack. */
+.footer-email {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .footer-column nav a:hover,
@@ -2909,7 +3148,7 @@ fieldset.post-filter {
 }
 
 .footer-column p {
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
   color: rgb(255 255 255 / 85%);
 }
 
@@ -3206,6 +3445,16 @@ fieldset.post-filter {
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 60%);
 }
 
+@media (max-width: 700px) {
+  .post-masthead h1 {
+    font-size: clamp(2.25rem, 9vw, var(--fs-title));
+  }
+
+  .post-cover {
+    box-shadow: none;
+  }
+}
+
 .post-body {
   display: grid;
   gap: 1.75rem;
@@ -3226,6 +3475,19 @@ fieldset.post-filter {
   font-family: var(--font-ui);
   font-weight: 600;
   color: var(--gray);
+}
+
+/* Loading, missing and error posts keep the crimson masthead. */
+.post-state-masthead .post-loading {
+  padding-block: 1.25rem 0;
+  color: rgb(255 255 255 / 85%);
+}
+
+/* The notice card overlaps the masthead the way a cover photo does. */
+.post-state {
+  max-width: 46rem;
+  margin-top: clamp(-4rem, -6vw, -2.5rem);
+  padding-bottom: var(--section);
 }
 
 .rich-text {
@@ -3642,7 +3904,8 @@ fieldset.post-filter {
   flex-shrink: 0;
 }
 
-.apply-interest-hint {
+/* Beats `.apply-form small` (13px), which is for the "(optional)" tags. */
+.apply-form .apply-interest-hint {
   display: block;
   margin-top: 0.2rem;
   font-size: var(--fs-small);
@@ -3832,6 +4095,41 @@ fieldset.post-filter {
   color: var(--crimson);
   font-weight: 600;
   text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  /* Sponsors: the steps move below the form so "Apply to sponsor" sits right above it.
+     The intro's children join the layout grid; the DOM order stays the reading order
+     on wider screens. */
+  .apply-section-sponsor .apply-layout {
+    row-gap: 0;
+  }
+
+  .apply-section-sponsor .apply-intro {
+    display: contents;
+  }
+
+  .apply-section-sponsor .apply-form-slot {
+    order: 1;
+    margin-top: 1.75rem;
+  }
+
+  .apply-section-sponsor .apply-steps {
+    order: 2;
+    margin-top: 2.5rem;
+  }
+
+  .apply-section-sponsor .apply-steps + p {
+    order: 3;
+  }
+
+  .apply-levels label {
+    padding: 0.7rem 0.85rem;
+  }
+
+  .apply-actions .button {
+    width: 100%;
+  }
 }
 
 /* ------------------------------------------------------------------ admin */
@@ -5404,6 +5702,33 @@ fieldset.post-filter {
   }
 }
 
+/* Home hero on phones: beside the coin the summary was squeezed to ~8 lines, so
+   the coin moves up beside the title (which wraps to three short lines) and the
+   summary runs the full width. LogoCoin fits its toss to the room above it. */
+@media (max-width: 700px) {
+  .home-hero-grid {
+    grid-template-areas:
+      'title coin'
+      'summary summary'
+      'actions actions';
+    column-gap: 1rem;
+  }
+
+  .home-hero h1 {
+    align-self: center;
+  }
+
+  .home-hero-coin {
+    --coin-size: clamp(6rem, 24vw, 7.5rem);
+    align-self: end;
+    margin-top: 0;
+  }
+
+  .next-up-title {
+    font-size: clamp(1.5rem, 7vw, var(--fs-heading));
+  }
+}
+
 @media (max-width: 700px) {
   .utility-inner > span {
     display: none;
@@ -5411,6 +5736,15 @@ fieldset.post-filter {
 
   .utility-inner {
     justify-content: center;
+  }
+
+  /* Wider tap targets ("OU" alone is 23px wide); the gap shrinks to keep the spacing. */
+  .utility-inner nav {
+    gap: 0.75rem;
+  }
+
+  .utility-inner nav a {
+    padding-inline: 0.5rem;
   }
 
   .brand-inner {
@@ -5473,11 +5807,31 @@ fieldset.post-filter {
   }
 
   .event-row {
-    grid-template-columns: 4.75rem minmax(0, 1fr);
+    grid-template-columns: 4rem minmax(0, 1fr);
   }
 
   .event-copy {
     padding: 1.25rem;
+  }
+
+  .event-copy h3 {
+    font-size: 1.125rem;
+  }
+
+  .event-meta {
+    font-size: 1rem;
+    color: var(--charcoal);
+  }
+
+  /* Two-line locations: the icon sits on the first line, not the middle. */
+  .event-meta span {
+    align-items: flex-start;
+  }
+
+  .event-meta svg {
+    height: 1rem;
+    flex-shrink: 0;
+    margin-top: calc((1.6em - 1rem) / 2);
   }
 
   .event-link {
@@ -5512,9 +5866,25 @@ fieldset.post-filter {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Explore and Keep up side by side; identity and Contact span both columns. */
   .footer-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.25rem 1.25rem;
+  }
+
+  .footer-column:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .not-found-grid {
+    gap: 1.5rem;
+    padding-block: 2.5rem 4rem;
+  }
+
+  /* The copy says "Flip the coin", so the coin comes first, small enough to keep the copy in view. */
+  .not-found-coin {
+    --coin-size: 9rem;
+    order: -1;
   }
 
   .footer-bottom-inner {
@@ -5536,6 +5906,14 @@ fieldset.post-filter {
   .page-hero-actions .button,
   .cta-band-actions .button {
     width: 100%;
+  }
+
+  /* The long chapter email must wrap instead of widening the page. */
+  .cta-band-stack > .button {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
   }
 }
 

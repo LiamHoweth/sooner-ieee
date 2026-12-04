@@ -3,6 +3,7 @@
 import { CheckCircle2, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { isEmail } from '@/components/contact-form';
 import { api, ApiError, apiConfigured } from '@/lib/api';
 import { chapter } from '@/lib/chapter-content';
 
@@ -50,10 +51,76 @@ const INTERESTS = [
   { value: 'other', label: 'Something else', hint: '' },
 ];
 
-type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string; field?: string };
+// Mirrors applicationSchema in server/src/sponsors.ts.
+const LIMITS = { organization: 160, contactName: 120, email: 200, phone: 40, website: 300, timeline: 160, message: 4000 };
+
+type Values = {
+  organization: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  website: string;
+  budget: string;
+  timeline: string;
+  message: string;
+};
+type Field = keyof Values;
+type Errors = Partial<Record<Field, string>>;
+
+const EMPTY: Values = { organization: '', contactName: '', email: '', phone: '', website: '', budget: '', timeline: '', message: '' };
+// Form order, so the first problem gets focus.
+const FIELDS = Object.keys(EMPTY) as Field[];
+
+const HINTS: Partial<Record<Field, string>> = {
+  website: 'For example acme.com. We add https:// if it is missing.',
+};
+
+/** "acme.com" becomes "https://acme.com"; the server only accepts http(s) links. */
+function normalizeWebsite(raw: string) {
+  const value = raw.trim();
+  if (!value || /^[a-z][a-z\d+.-]*:/i.test(value)) return value;
+  return `https://${value.replace(/^\/+/, '')}`;
+}
+
+function isWebsite(value: string) {
+  if (!/^https?:\/\//i.test(value) || /\s/.test(value)) return false;
+  try {
+    const { hostname } = new URL(value);
+    return /^[^.]+(\.[^.]+)+$/.test(hostname);
+  } catch {
+    return false;
+  }
+}
+
+function validate(values: Values): Errors {
+  const errors: Errors = {};
+  const organization = values.organization.trim();
+  const contactName = values.contactName.trim();
+  const email = values.email.trim();
+  const website = normalizeWebsite(values.website);
+  if (!organization) errors.organization = 'Enter your organization.';
+  else if (organization.length > LIMITS.organization) errors.organization = `Keep this under ${LIMITS.organization} characters.`;
+  if (!contactName) errors.contactName = 'Enter your name.';
+  else if (contactName.length > LIMITS.contactName) errors.contactName = `Keep your name under ${LIMITS.contactName} characters.`;
+  if (!email) errors.email = 'Enter your work email.';
+  else if (!isEmail(email) || email.length > LIMITS.email) errors.email = 'Enter an email address like name@example.com.';
+  if (values.phone.trim().length > LIMITS.phone) errors.phone = `Keep this under ${LIMITS.phone} characters.`;
+  if (website && !isWebsite(website)) errors.website = 'Enter a web address like acme.com.';
+  else if (website.length > LIMITS.website) errors.website = `Keep this under ${LIMITS.website} characters.`;
+  if (!LEVELS.some((level) => level.value === values.budget)) errors.budget = 'Choose a sponsorship level.';
+  if (values.timeline.trim().length > LIMITS.timeline) errors.timeline = `Keep this under ${LIMITS.timeline} characters.`;
+  if (values.message.trim().length > LIMITS.message) errors.message = `Keep it under ${LIMITS.message} characters.`;
+  return errors;
+}
+
+type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string };
 
 export function SponsorApplicationForm() {
+  const [values, setValues] = useState<Values>(EMPTY);
+  const [errors, setErrors] = useState<Errors>({});
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
 
   // Move focus to the confirmation so screen readers announce it.
@@ -61,24 +128,51 @@ export function SponsorApplicationForm() {
     if (status.kind === 'sent') doneRef.current?.focus();
   }, [status.kind]);
 
+  function update(field: Field, value: string) {
+    setValues((previous) => ({ ...previous, [field]: value }));
+    // Re-check as they type only once a field has been flagged, so errors clear without nagging.
+    if (touched[field]) setErrors((previous) => ({ ...previous, [field]: validate({ ...values, [field]: value })[field] }));
+  }
+
+  function blur(field: Field) {
+    // Show the visitor the address that will be sent.
+    const next = field === 'website' ? { ...values, website: normalizeWebsite(values.website) } : values;
+    if (next.website !== values.website) setValues(next);
+    setTouched((previous) => ({ ...previous, [field]: true }));
+    setErrors((previous) => ({ ...previous, [field]: validate(next)[field] }));
+  }
+
+  function focusField(field: Field) {
+    formRef.current?.querySelector<HTMLElement>(`[name="${field}"]`)?.focus();
+  }
+
   async function onSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    const found = validate(values);
+    setErrors(found);
+    setTouched(Object.fromEntries(FIELDS.map((name) => [name, true])));
+    const first = FIELDS.find((name) => found[name]);
+    if (first) {
+      setStatus({ kind: 'idle' });
+      focusField(first);
+      return;
+    }
+
     const form = new FormData(event.currentTarget);
-    const field = (name: string) => {
-      const value = form.get(name);
-      return typeof value === 'string' ? value : '';
-    };
+    const fax = form.get('fax');
+    const website = normalizeWebsite(values.website);
+    setValues((previous) => ({ ...previous, website }));
     const body = {
-      organization: field('organization'),
-      contactName: field('contactName'),
-      email: field('email'),
-      phone: field('phone'),
-      website: field('website'),
+      organization: values.organization.trim(),
+      contactName: values.contactName.trim(),
+      email: values.email.trim(),
+      phone: values.phone.trim(),
+      website,
       interests: form.getAll('interests').filter((value): value is string => typeof value === 'string'),
-      budget: field('budget'),
-      timeline: field('timeline'),
-      message: field('message'),
-      fax: field('fax'),
+      budget: values.budget,
+      timeline: values.timeline.trim(),
+      message: values.message.trim(),
+      fax: typeof fax === 'string' ? fax : '',
     };
     setStatus({ kind: 'sending' });
     try {
@@ -86,7 +180,16 @@ export function SponsorApplicationForm() {
       setStatus({ kind: 'sent' });
     } catch (error) {
       const apiError = error instanceof ApiError ? error : null;
-      setStatus({ kind: 'error', message: apiError?.message ?? 'Something went wrong.', field: apiError?.field });
+      const message = apiError?.message ?? 'Something went wrong.';
+      // A field-level problem from the server shows beside that field too.
+      const reported = apiError?.field ?? '';
+      const serverField = (FIELDS as string[]).includes(reported) ? (reported as Field) : undefined;
+      if (serverField) {
+        // Client checks passed, so this is the only error to show.
+        setErrors({ [serverField]: message });
+        focusField(serverField);
+      }
+      setStatus({ kind: 'error', message });
     }
   }
 
@@ -116,43 +219,83 @@ export function SponsorApplicationForm() {
     );
   }
 
-  const invalid = (field: string) => (status.kind === 'error' && status.field === field ? true : undefined);
+  // Same inline message pattern as the contact form (styles under "contact" in globals.css).
+  const describedBy = (field: Field) => `apply-${field}-msg`;
+  const fieldMessage = (field: Field) => (
+    <span className={errors[field] ? 'contact-msg contact-msg-error' : 'contact-msg'} id={describedBy(field)}>
+      <span>{errors[field] ?? HINTS[field] ?? ''}</span>
+    </span>
+  );
+  // Props shared by every text field.
+  const textField = (field: Exclude<Field, 'budget'>) => ({
+    name: field,
+    maxLength: LIMITS[field],
+    value: values[field],
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(field, event.target.value),
+    onBlur: () => blur(field),
+    'aria-invalid': errors[field] ? true : undefined,
+    'aria-describedby': describedBy(field),
+  });
 
   return (
-    <form className="apply-form" onSubmit={onSubmit} noValidate={false}>
+    <form className="apply-form" ref={formRef} onSubmit={onSubmit} noValidate aria-busy={status.kind === 'sending'}>
       <div className="apply-grid">
         <label>
           <span>Organization</span>
-          <input name="organization" required maxLength={160} autoComplete="organization" aria-invalid={invalid('organization')} />
+          <input {...textField('organization')} required autoComplete="organization" />
+          {fieldMessage('organization')}
         </label>
         <label>
           <span>Your name</span>
-          <input name="contactName" required maxLength={120} autoComplete="name" aria-invalid={invalid('contactName')} />
+          <input {...textField('contactName')} required autoComplete="name" />
+          {fieldMessage('contactName')}
         </label>
         <label>
           <span>Work email</span>
-          <input name="email" type="email" required maxLength={200} autoComplete="email" aria-invalid={invalid('email')} />
+          <input {...textField('email')} type="email" required autoComplete="email" />
+          {fieldMessage('email')}
         </label>
         <label>
           <span>
             Phone <small>(optional)</small>
           </span>
-          <input name="phone" type="tel" maxLength={40} autoComplete="tel" />
+          <input {...textField('phone')} type="tel" autoComplete="tel" />
+          {fieldMessage('phone')}
         </label>
         <label>
           <span>
             Website <small>(optional)</small>
           </span>
-          <input name="website" type="url" maxLength={300} placeholder="https://" autoComplete="url" aria-invalid={invalid('website')} />
+          {/* Text, not type="url", so "acme.com" is accepted; https:// is added on blur. */}
+          <input
+            {...textField('website')}
+            inputMode="url"
+            autoComplete="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          {fieldMessage('website')}
         </label>
       </div>
 
       {/* Sent as `budget`, the API's name for the sponsorship level. */}
-      <fieldset className="apply-levels">
+      <fieldset className="apply-levels" aria-describedby={describedBy('budget')} data-invalid={errors.budget ? '' : undefined}>
         <legend>Sponsorship level</legend>
-        {LEVELS.map((level, index) => (
+        {fieldMessage('budget')}
+        {LEVELS.map((level) => (
           <label key={level.value}>
-            <input type="radio" name="budget" value={level.value} required={index === 0} />
+            <input
+              type="radio"
+              name="budget"
+              value={level.value}
+              required
+              checked={values.budget === level.value}
+              onChange={(event) => {
+                setValues((previous) => ({ ...previous, budget: event.target.value }));
+                setErrors((previous) => ({ ...previous, budget: undefined }));
+              }}
+            />
             <span className="apply-level-name">
               {level.name}
               {level.amount && <span className="apply-level-amount">{level.amount}</span>}
@@ -181,13 +324,15 @@ export function SponsorApplicationForm() {
         <span>
           Timing <small>(optional)</small>
         </span>
-        <input name="timeline" maxLength={160} placeholder="For example: a tech talk in February" />
+        <input {...textField('timeline')} placeholder="e.g. a talk in February" />
+        {fieldMessage('timeline')}
       </label>
       <label>
         <span>
           Anything else? <small>(optional)</small>
         </span>
-        <textarea name="message" rows={5} maxLength={4000} />
+        <textarea {...textField('message')} rows={5} />
+        {fieldMessage('message')}
       </label>
 
       {/* Spam trap: hidden from people and screen readers. */}
@@ -202,7 +347,9 @@ export function SponsorApplicationForm() {
           {status.kind === 'sending' ? 'Sending…' : 'Send application'}
         </button>
         <p aria-live="polite" className={status.kind === 'error' ? 'apply-error' : 'apply-note'}>
-          {status.kind === 'error' ? status.message : 'We only use your details to reply about sponsorship. Declined applications are deleted after two years.'}
+          {status.kind === 'error'
+            ? status.message
+            : 'We only use your details to reply about sponsorship. Declined applications are deleted after two years.'}
         </p>
       </div>
     </form>

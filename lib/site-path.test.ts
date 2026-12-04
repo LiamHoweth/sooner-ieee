@@ -21,7 +21,7 @@ describe('site navigation paths', () => {
     ['/about', '/sooner-ieee/about.html'],
     ['/sponsors', '/sooner-ieee/sponsors.html'],
     ['/contact', '/sooner-ieee/contact.html'],
-  ])('resolves %s within the GitHub Pages project', (pathname, expected) => {
+  ])('resolves %s below a base path', (pathname, expected) => {
     vi.stubEnv('NEXT_PUBLIC_SITE_BASE_PATH', '/sooner-ieee');
     expect(sitePath(pathname)).toBe(expected);
   });

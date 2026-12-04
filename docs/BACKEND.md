@@ -1,13 +1,19 @@
 # Backend (API on Railway)
 
-The website is static files on Cloudflare (`ieee-sooners-web`, at https://ieeesooners.org). Everything officers change while the site is running goes
-through a small API in `server/`, hosted on Railway: news posts, images, admin accounts, sponsor
-applications and contact messages.
+The site has two halves on two hosts:
+
+- **Website:** static files on Cloudflare (`ieee-sooners-web`, at https://ieeesooners.org). See
+  **Website on Cloudflare** below.
+- **API:** a small Node service in `server/`, hosted on Railway. Everything officers change while the
+  site is running goes through it: news posts, images, admin accounts, sponsor applications and
+  contact messages.
+
+Railway no longer hosts the website (its `ieee-sooners-web` service was removed on 2026-12-03).
 
 ```
 Visitor / officer browser
    │  static pages from Cloudflare "ieee-sooners-web" (deploy/cloudflare/)
-   │  JSON + images from the API (https://<railway-domain>)
+   │  JSON + images from the API (https://ieee-sooners-api-production.up.railway.app)
    ▼
 Railway service "ieee-sooners-api"  (server/, Node 22+, Hono)
    └── volume mounted at /data
@@ -15,8 +21,8 @@ Railway service "ieee-sooners-api"  (server/, Node 22+, Hono)
          └── uploads/              (images officers upload)
 ```
 
-It follows the same Railway pattern as the OPC Plumbing site: deploy from GitHub with Railpack,
-SQLite on a persistent volume, one replica, and scrypt-hashed passwords.
+The API deploys from GitHub with Railpack, keeps SQLite on a persistent volume, runs one replica,
+and stores scrypt-hashed passwords.
 
 ## What the API does
 
@@ -33,7 +39,8 @@ SQLite on a persistent volume, one replica, and scrypt-hashed passwords.
 | Inbox | `GET /api/admin/messages`, `PATCH /api/admin/messages/:id`, `GET /api/admin/inbox/counts` | any admin |
 | Accounts and backups | `/api/admin/users…`, `/api/admin/invites…`, `/api/admin/export`, `/api/admin/backup.sqlite`, delete application or message | **owners** only |
 
-The public site is moving its posts page from `/posts` to `/news`. The API paths stay `/api/posts`.
+The public posts page is `/news`. Old `/posts` links land on a "News has moved" page that sends
+visitors to `/news`. The API paths stay `/api/posts`.
 
 ### Contact messages
 
@@ -73,7 +80,7 @@ other option:
   never reaches a server, so the token stays out of access logs; older `?invite=` links still work
   until they expire). The token is
   random and only its SHA-256 hash is stored, so the link is shown once. It works once and expires
-  after 7 days. With `sendEmail: true`, an email address and SMTP set up, the link is emailed too.
+  after 7 days. With `sendEmail: true`, an email address and site email set up (see **Email**), the link is emailed too.
 - `GET /api/admin/invites` (owner) lists pending invites (not used, revoked or expired).
 - `DELETE /api/admin/invites/:id` (owner) revokes one.
 - `POST /api/invites/lookup` with `{ token }` returns `{ invite: { email, displayName, role, expiresAt } }`,
@@ -139,7 +146,7 @@ Set these in Railway → service → **Variables**. Never commit real values.
 |---|---|---|
 | `NODE_ENV` | `production` | |
 | `DATA_DIR` | `/data` | **Required.** The volume mount path. The service refuses to start without it in production. |
-| `PUBLIC_API_URL` | `https://ieee-sooners-api.up.railway.app` | The service's public URL, used for image links. |
+| `PUBLIC_API_URL` | `https://ieee-sooners-api-production.up.railway.app` | The service's public URL, used for image links. |
 | `ALLOWED_ORIGINS` | `https://ieeesooners.org,https://www.ieeesooners.org` | Scheme and host only, no path. Don't list shared hosting origins such as `https://liamhoweth.github.io`: every site there shares that origin. |
 | `SITE_URL` | `https://ieeesooners.org` | |
 | `ADMIN_URL` | `https://ieeesooners.org/admin` | Used in invite and password-reset emails. |
@@ -158,9 +165,15 @@ Set these in Railway → service → **Variables**. Never commit real values.
 
 ## Email
 
-Every sponsor application and contact message emails `NOTIFY_EMAILS` (default `ieee@ou.edu`), with
-Reply-To set to the sender, so officers can answer straight from the inbox. The same channel sends
-invite links and password resets.
+**Status: not set up yet.** On 2026-12-03 the live API's `/api/health` reported `"email": false`,
+so nothing is emailed: no form alerts, no invite emails, no password-reset links. Follow the steps
+below to turn it on.
+
+Once it's on, every sponsor application and contact message emails `NOTIFY_EMAILS` (default
+`ieee@ou.edu`), with Reply-To set to the sender, so officers can answer straight from the inbox. The
+same channel sends invite links and password resets. Reset links go to the email on the officer's
+admin account, which can be any address (an `@ou.edu` address works). Microsoft-hosted inboxes such
+as OU's sometimes file automated mail as junk, so tell officers to check there the first time.
 
 Railway's Hobby plan blocks SMTP, so the API sends mail over HTTPS to a small Google Apps Script
 (`server/scripts/mail-relay.gs`) that runs under the **chapter Gmail** and sends from it. It's free,
@@ -194,7 +207,7 @@ use **Deploy → Manage deployments → Edit → New version** so the URL stays 
 Without email the site works the same, except:
 - sponsor and contact alerts aren't emailed (they still appear in the Inbox)
 - invite links have to be copied by hand
-- "Forgot password" tells people to ask an owner, who can reset it from **Admins**
+- "Forgot password" tells people to ask an owner, who sets a new password for them under **Admins**
 
 `ADMIN_URL` is also the base of invite links, so it must be the real admin page address.
 
@@ -231,16 +244,20 @@ on GitHub Pages (workflow removed 2026-12-03).
 | Worker | `ieee-sooners-web` on the chapter Cloudflare account, config `deploy/cloudflare/wrangler.jsonc` |
 | Addresses | https://ieeesooners.org and https://www.ieeesooners.org (Worker custom domains; Cloudflare manages their DNS records and certificates) |
 | Deploy | `npm run deploy` (`scripts/deploy-cloudflare.mjs`): builds with `NEXT_PUBLIC_API_URL` set to the production API, refuses to deploy a build that points at localhost, writes `dist/client/_headers`, then runs `wrangler deploy` |
-| Automatic deploys | `.github/workflows/deploy-cloudflare.yml` runs `npm run deploy` after CI passes on a push to `main`. It needs the repo secret `CLOUDFLARE_API_TOKEN` and the repo variable `CLOUDFLARE_ACCOUNT_ID` |
+| Automatic deploys | `.github/workflows/deploy-cloudflare.yml` runs `npm run deploy` after CI passes on a push to `main`. It needs the repo secret `CLOUDFLARE_API_TOKEN` and the repo variable `CLOUDFLARE_ACCOUNT_ID`. **Neither is set yet** (2026-12-03), so the first automatic run failed and every deploy so far was by hand |
 | Pages and 404s | `/about` serves `about.html` (`/about.html` redirects there); unknown paths get `404.html` |
 | Headers | `scripts/cloudflare-headers.mjs` writes `_headers`: HSTS, CSP (only this site, the API, the calendar and YouTube/Vimeo embeds), frame blocking, Permissions-Policy, COOP, and a year of caching for hashed `/_next/static` files. A new embed host needs a `frame-src` entry there |
 | Script policy | `npm run build` ends with `scripts/csp.mjs`, which adds a `<meta>` CSP to every page allowing only `/_next` scripts and that page's own inline scripts by hash. Injected scripts are refused |
 | API address | Baked in at build time. If the API moves, change the default in `scripts/deploy-cloudflare.mjs` (or set `NEXT_PUBLIC_API_URL` in the workflow) and redeploy |
+| Base path | None: the site is served from the domain root. `npm run deploy` refuses a build made with `SITE_BASE_PATH` set |
 
 **Deploy token** (for the GitHub workflow): in Cloudflare, **My Profile → API Tokens → Create
 Token → Edit Cloudflare Workers**, limited to the chapter account and the `ieeesooners.org` zone.
 Save it with `gh secret set CLOUDFLARE_API_TOKEN` (it prompts for the value; never paste it into a
-file or chat). Rotate it at each handoff.
+file or chat), and the account ID (Cloudflare dashboard → **Workers & Pages**, right-hand column)
+with `gh variable set CLOUDFLARE_ACCOUNT_ID`. Rotate the token at each handoff. The repo variable
+`IEEE_API_URL` is left over from the old GitHub Pages workflow; nothing reads it, so it can be
+deleted.
 
 **Deploy by hand:** `npx wrangler login` (approve in the browser, on the chapter account), then
 `npm run deploy` from the repo root.
@@ -361,9 +378,10 @@ Admin accounts and passwords come back with the database.
 | 3 | `contact_messages` table |
 | 4 | `admin_invites` table |
 
-**The inbox, invite links and post expiry need the Railway API redeployed with these changes.** A
-push to `main` that touches `server/**` does that. Migrations run on their own at startup, and existing
-data is kept. Until the redeploy, the Contact form gets 404s and the admin Inbox shows an error.
+All four are live on the production API (checked 2026-12-03). New migrations run on their own when
+the API starts after a push to `main` that touches `server/**`, and existing data is kept. If the
+website ever ships a feature before the API that backs it, that page gets 404s until the API
+redeploys, so merge API changes first.
 
 ## Changing the API
 

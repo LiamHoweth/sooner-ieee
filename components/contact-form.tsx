@@ -28,6 +28,11 @@ const HINTS: Partial<Record<Field, string>> = {
   organization: 'Company, lab, or student group, if any.',
 };
 
+/** A loose shape check; the server does the strict one. Shared with the sponsor form. */
+export function isEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 function validate(values: Values): Errors {
   const errors: Errors = {};
   const name = values.name.trim();
@@ -36,7 +41,7 @@ function validate(values: Values): Errors {
   if (!name) errors.name = 'Enter your name.';
   else if (name.length > LIMITS.name) errors.name = `Keep your name under ${LIMITS.name} characters.`;
   if (!email) errors.email = 'Enter your email address.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > LIMITS.email)
+  else if (!isEmail(email) || email.length > LIMITS.email)
     errors.email = 'Enter an email address like name@example.com.';
   if (values.organization.trim().length > LIMITS.organization)
     errors.organization = `Keep this under ${LIMITS.organization} characters.`;

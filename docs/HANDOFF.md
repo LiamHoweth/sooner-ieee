@@ -9,20 +9,20 @@ person if you can, before your last semester ends.
 |---|---|---|
 | Code repository | Liam Howeth (GitHub `LiamHoweth`) | https://github.com/LiamHoweth/sooner-ieee |
 | Website hosting and domain | Chapter Cloudflare account | Worker `ieee-sooners-web` → https://ieeesooners.org (domain registered through Cloudflare, renews June 6, 2027) |
-| Deploy token | Repo secret `CLOUDFLARE_API_TOKEN` | Rotate it at each handoff (docs/BACKEND.md → Website on Cloudflare) |
+| Deploy token | Repo secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_ACCOUNT_ID` | **Not set yet** (2026-12-03): until they are, deploy by hand with `npm run deploy`. Rotate the token at each handoff (docs/BACKEND.md → Website on Cloudflare) |
 | API and database | Liam Howeth's Railway account | Project **IEEE Sooners** → service `ieee-sooners-api` → https://ieee-sooners-api-production.up.railway.app |
 | Admin accounts | Inside the site (Admin → Admins) | `/admin` |
 | Event calendar | Chapter Google account `ieee.sooner@gmail.com` | Google Calendar |
 | Chapter email | `ieee@ou.edu` | OU |
-| Email for alerts (optional) | Chapter Gmail, through the Apps Script mail relay | Railway variables `MAIL_RELAY_*` (docs/BACKEND.md → Email) |
+| Email for alerts and password resets (optional) | Chapter Gmail, through the Apps Script mail relay | **Not set up yet** (2026-12-03). Railway variables `MAIL_RELAY_*` (docs/BACKEND.md → Email) |
 | Backup private key | Webmaster, offline (password manager) | Opens encrypted backups (docs/BACKEND.md → Backups) |
-| Domain | none yet | If you add one, record the registrar and login owner here. |
 
 > Long-term goal: move the repo into a chapter-owned GitHub organization and the Railway project
-> into a chapter-owned workspace, so nothing depends on one student's personal account.
+> into a chapter-owned workspace, so nothing depends on one student's personal account. The
+> website and domain are already on the chapter's Cloudflare account.
 
 Keep passwords for shared chapter accounts in a password manager that the officers share. Never put
-them in this repo, Discord or email. Turn on two-step verification for GitHub, Railway and the
+them in this repo, Discord or email. Turn on two-step verification for GitHub, Cloudflare, Railway and the
 chapter Gmail, since each one can change the live site.
 
 Security settings to keep (set 2026-12-03): branch protection on `main` (pull request and passing
@@ -36,8 +36,11 @@ Pick one:
 
 - **Transfer the repository** (recommended): **Settings → General → Danger Zone → Transfer
   ownership** to the new webmaster or to a chapter GitHub organization.
-  - Railway's GitHub app must be given access to the repo under its new owner, or deploys stop.
-  - A custom domain keeps the address stable across handoffs.
+  - Railway's GitHub app must be given access to the repo under its new owner, or API deploys stop.
+  - Afterwards, check that the `CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable
+    are still set (**Settings → Secrets and variables → Actions**), or website deploys stop.
+  - The address stays https://ieeesooners.org either way: the domain is on the chapter's Cloudflare
+    account, not tied to GitHub.
 - **Add them as a collaborator** with Admin access (**Settings → Collaborators**). This is a good
   first step while you're still around.
 
@@ -58,7 +61,9 @@ Pick one:
   1. Download a **Database backup** and copy the images (docs/BACKEND.md → Backups).
   2. Follow *Setting it up again from scratch* in docs/BACKEND.md on their account.
   3. Restore the backup onto the new volume.
-  4. Set the website service's `NEXT_PUBLIC_API_URL` to the new API domain and redeploy it.
+  4. Point the website at the new API domain (the default in `scripts/deploy-cloudflare.mjs`), add
+     https://ieeesooners.org and https://www.ieeesooners.org to the new API's `ALLOWED_ORIGINS`,
+     and redeploy the website with `npm run deploy`.
 
 Either way, confirm:
 
@@ -76,8 +81,8 @@ Either way, confirm:
    7 days.
    - Or use **Add with a password** and give them a temporary password, which they then change under
      **My account**.
-4. **Keep at least two owners** at all times: the webmaster and the president, for example.
-5. Disable accounts for officers who have graduated or left. Disabling keeps their posts and shows
+3. **Keep at least two owners** at all times: the webmaster and the president, for example.
+4. Disable accounts for officers who have graduated or left. Disabling keeps their posts and shows
    their name on them.
 
 ## 5. Every semester
@@ -87,7 +92,7 @@ Either way, confirm:
 - [ ] Update current sponsors in `lib/chapter-content.ts` (logos need the sponsor's permission)
 - [ ] Check that the sponsorship packet link in `lib/chapter-content.ts` is current
 - [ ] Make an encrypted backup (`npm run backup` with `BACKUP_PUBLIC_KEY` set) and copy it off Railway, or download a database backup (Admin → My account → Backups) into encrypted storage
-- [ ] Railway volume backups need a Pro workspace. If you're on Pro, confirm they're scheduled; if not, the download in step 4 is your backup
+- [ ] Railway volume backups need a Pro workspace. If you're on Pro, confirm they're scheduled; if not, the backup in the line above is your only one
 - [ ] Swap in new chapter photos (people pictured must be okay with it) and update the credits
 - [ ] Run `npm run lint && npm test` and `cd server && npm test`
 - [ ] Check the site on a phone
@@ -96,8 +101,11 @@ Either way, confirm:
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Posts page says "Posts are taking a break" | API down, or `NEXT_PUBLIC_API_URL` wrong | Open `<api>/api/health`. Check Railway deploy logs and the website service's variable. |
+| Posts page says "Posts are taking a break" | API down, or the site was built with the wrong API address | Open `<api>/api/health`. Check Railway deploy logs, then the API address in `scripts/deploy-cloudflare.mjs`, and redeploy the website. |
 | Admin says "Admin is not connected" | Site built without the API address | Redeploy with `npm run deploy`, which sets it. |
+| Live site has no styles or scripts | Site built below a base path (`SITE_BASE_PATH`) | `npm run deploy` refuses such a build. Unset the variable and redeploy, or roll back in Cloudflare. |
+| Deploy website workflow fails with "necessary to set a CLOUDFLARE_API_TOKEN" | Repo secret missing or expired | Create a token and save it (docs/BACKEND.md → Website on Cloudflare), then re-run the workflow. |
+| "Forgot password" says email isn't set up | The mail relay isn't configured | An owner sets a new password under **Admins**, or set up email (docs/BACKEND.md → Email). |
 | Images, posts or forms blocked in the browser console ("Content Security Policy") | API moved, or a new embed host | The CSP comes from `scripts/cloudflare-headers.mjs`. New iframe hosts go in its `frame-src`. |
 | Contact form fails, or the Inbox says "Not found" | API is older than the website (no `/api/messages`) | Redeploy the Railway API from the latest `main`. Migrations run on their own at startup. |
 | "This invite link has expired or was already used" | The link is over 7 days old, was used, or was cancelled | An owner makes a new invite under Admins. |

@@ -46,6 +46,10 @@ describe('sanitizeCalendarText', () => {
       sanitizeCalendarText('<p>Bring a laptop<br>Teams\\, welcome &amp; ready.</p>'),
     ).toBe('Bring a laptop\nTeams, welcome & ready.');
   });
+
+  it('decodes each entity once', () => {
+    expect(sanitizeCalendarText('Use &amp;lt;b&amp;gt; tags')).toBe('Use &lt;b&gt; tags');
+  });
 });
 
 describe('parseChapterCalendar', () => {

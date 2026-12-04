@@ -6,7 +6,7 @@ import { type Db, now } from './db.js';
 export const INVITE_DAYS = 7;
 
 export const inviteSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Use a valid Gmail or email address').max(200).or(z.literal('')).default(''),
+  email: z.string().trim().toLowerCase().email('Use a valid email address').max(200).or(z.literal('')).default(''),
   displayName: z.string().trim().max(80).default(''),
   role: z.enum(['owner', 'admin']).default('admin'),
   sendEmail: z.boolean().default(false),

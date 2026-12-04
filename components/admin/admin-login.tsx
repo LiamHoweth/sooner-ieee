@@ -54,13 +54,13 @@ export function AdminLogin({ onSignedIn, notice }: { onSignedIn: (admin: AdminUs
         <h1>{mode === 'login' ? 'Officer sign in' : 'Reset your password'}</h1>
         <p className="admin-auth-lead">
           {mode === 'login'
-            ? 'For IEEE Sooners officers. Sign in with your username or Gmail.'
-            : 'Enter your username or Gmail and we will email you a reset link.'}
+            ? 'For IEEE Sooners officers. Sign in with your username or email.'
+            : 'Enter your username or email and we will email you a reset link.'}
         </p>
         {mode === 'login' ? (
           <form onSubmit={signIn} className="admin-form">
             <label>
-              <span>Username or Gmail</span>
+              <span>Username or email</span>
               <input name="login" required autoComplete="username" autoCapitalize="none" spellCheck={false} />
             </label>
             <label>
@@ -79,7 +79,7 @@ export function AdminLogin({ onSignedIn, notice }: { onSignedIn: (admin: AdminUs
         ) : (
           <form onSubmit={forgot} className="admin-form">
             <label>
-              <span>Username or Gmail</span>
+              <span>Username or email</span>
               <input name="login" required autoComplete="username" autoCapitalize="none" spellCheck={false} />
             </label>
             <button className="button button-crimson" type="submit" disabled={busy}>
@@ -239,7 +239,7 @@ export function AdminInviteAccept({ token, onSignedIn, onCancel }: { token: stri
                 <small>3–32 lowercase letters, numbers, dots, dashes or underscores.</small>
               </label>
               <label>
-                <span>Gmail (for password resets and inbox alerts)</span>
+                <span>Email (for password resets and inbox alerts)</span>
                 {/* An invite made for one address can only be used with that address. */}
                 <input
                   name="email"

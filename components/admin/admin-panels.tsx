@@ -179,8 +179,8 @@ export function UsersPanel({ me }: { me: AdminUser }) {
           </div>
           <div className="admin-row">
             <label>
-              <span>Gmail</span>
-              <input name="email" type="email" required maxLength={200} placeholder="name@gmail.com" />
+              <span>Email</span>
+              <input name="email" type="email" required maxLength={200} placeholder="name@ou.edu" />
             </label>
             <label>
               <span>Role</span>
@@ -340,7 +340,7 @@ function InvitesCard() {
               <input name="displayName" maxLength={80} />
             </label>
             <label>
-              <span>Gmail (optional)</span>
+              <span>Email (optional)</span>
               <input name="email" type="email" maxLength={200} autoCapitalize="none" />
             </label>
             <label>
@@ -473,7 +473,7 @@ export function AccountPanel({ me, onUpdated }: { me: AdminUser; onUpdated: (adm
             <input name="displayName" defaultValue={me.display_name} required maxLength={80} />
           </label>
           <label>
-            <span>Gmail (for password resets and inbox alerts)</span>
+            <span>Email (for password resets and inbox alerts)</span>
             <input name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={200} />
           </label>
           {emailChanged && (

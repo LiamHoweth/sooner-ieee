@@ -39,7 +39,7 @@ Two ideas shaped everything:
 |---|---|---|
 | The website | `app/` (pages), `components/` (building blocks), `lib/` (data and helpers) | The pages people see. Built with Vinext, a Next.js-style React framework, into plain files. Served by Cloudflare at https://ieeesooners.org (config in `deploy/cloudflare/`). |
 | The API | `server/` → Railway | A small server that stores what officers change while the site is live: news posts, uploaded images, officer accounts, sponsor applications and contact messages. |
-| Email alerts | A Google Apps Script under the chapter Gmail (code in `server/scripts/mail-relay.gs`) | Every sponsor application and contact message emails `ieee@ou.edu`. Railway's Hobby plan blocks normal email (SMTP), so the API hands each email to this script. Setup: [docs/BACKEND.md → Email](docs/BACKEND.md#email). |
+| Email alerts and password resets | A Google Apps Script under the chapter Gmail (code in `server/scripts/mail-relay.gs`) | **Not set up yet** (Dec 2026). Once it is, every sponsor application and contact message emails `ieee@ou.edu`, and "Forgot password" emails reset links. Railway's Hobby plan blocks normal email (SMTP), so the API hands each email to this script. Setup: [docs/BACKEND.md → Email](docs/BACKEND.md#email). |
 | Events | The chapter's public Google Calendar (`ieee.sooner@gmail.com`) | Pulled in when the site is built and embedded on the Events page. Add events in Google Calendar, not in the code. |
 | Officers, sponsors, links | `lib/chapter-content.ts` | Plain lists you edit by hand. Officer portraits are in `assets/photos/officers/`. |
 | Chapter photos | `assets/photos/chapter/`, listed in `lib/photos.ts` | Web copies of event photos from the officers' Drive. |
@@ -80,7 +80,8 @@ On Windows, three things trip people up:
 
 - Run the checks: lint (above), `npm test`, and `cd server && npm test` if you touched the API.
 - Look at every page you changed on a phone-width screen (375px) and on a laptop.
-- Pushing to `main` publishes the site. Use a branch and a pull request so CI runs first.
+- Merging to `main` publishes the site once automatic deploys are set up (until then, run
+  `npm run deploy`). `main` is protected: use a branch and a pull request so CI runs first.
 
 ### 4. Every semester
 

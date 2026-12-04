@@ -113,7 +113,7 @@ applications are deleted automatically after two years.
 ## Adding officers (owners)
 
 1. Go to **Admins → Invite officer**.
-2. Optionally add their name and Gmail, and choose **Admin** or **Owner**. If you add a Gmail, the
+2. Optionally add their name and email, and choose **Admin** or **Owner**. If you add an email, the
    account must be created with that address.
 3. Click **Create invite link**, then **Copy link**. Send it to them privately, for example by text
    or direct message. The link is only shown once.
