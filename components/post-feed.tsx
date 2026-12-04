@@ -128,7 +128,10 @@ function NewsComingSoon() {
           <ArrowUpRight aria-hidden="true" />
         </a>
       </div>
-      <ChapterLogo className="news-soon-mark" spin />
+      {/* The rings are drawn by this wrapper, so they stay centered on the logo at every width. */}
+      <span className="news-soon-mark-wrap">
+        <ChapterLogo className="news-soon-mark" spin />
+      </span>
     </div>
   );
 }
