@@ -24,13 +24,14 @@ const DAY = 24 * HOUR;
 const MAX_RECURRENCE_ITERATIONS = 5000;
 
 function decodeEntities(value: string) {
+  // &amp; goes last so "&amp;lt;" becomes "&lt;", not "<".
   return value
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'");
+    .replace(/&#39;/gi, "'")
+    .replace(/&amp;/gi, '&');
 }
 
 export function sanitizeCalendarText(value?: string | null) {

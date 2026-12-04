@@ -57,6 +57,7 @@
   },
   "type": "module",
   "overrides": {
-    "ws": "^8.23.1"
+    "ws": "^8.23.1",
+    "image-size": "^2.0.3"
   }
 }
