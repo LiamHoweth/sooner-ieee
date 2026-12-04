@@ -5907,6 +5907,14 @@ fieldset.post-filter {
   .cta-band-actions .button {
     width: 100%;
   }
+
+  /* The long chapter email must wrap instead of widening the page. */
+  .cta-band-stack > .button {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
 }
 
 /* ---------------------------------------------------------- reduced motion */

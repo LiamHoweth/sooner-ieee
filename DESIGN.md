@@ -88,7 +88,7 @@ to appear, and may not be sponsors now). To add one, run `node scripts/prepare-p
 (it rotates, resizes to 1600px and strips all metadata, including GPS location), then add it with
 specific alt text naming the event and month. Chapter photos need no credit line.
 
-Crops change with the screen. Page heroes are always 4:3, so pre-crop those to 4:3 with the
+Crops change with the screen. Page heroes are 4:3 (phones crop them to 16:9 around the same focal point), so pre-crop those to 4:3 with the
 script's crop argument. Tiles and the Projects photos run from about 0.8:1 to 1.66:1 depending on
 width, and full-bleed bands from 0.4:1 on phones to 2.8:1 on wide screens. For those, prefer
 landscape photos and set `position` in `lib/photos.ts` so faces stay in frame. Check every slot at
