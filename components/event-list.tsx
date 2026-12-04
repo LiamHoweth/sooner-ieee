@@ -46,6 +46,7 @@ export function EventList({
     <ol className={className}>
       {events.map((event) => {
         const date = dateParts(event);
+        const href = /^https:\/\//i.test(event.calendarUrl) ? event.calendarUrl : undefined;
         return (
           <li className="event-row" key={event.id} data-reveal>
             <time className="event-date" dateTime={event.start}>
@@ -54,7 +55,17 @@ export function EventList({
               <span className="event-date-weekday">{archive ? date.year : date.weekday}</span>
             </time>
             <div className="event-copy">
-              <h3>{event.title}</h3>
+              <h3>
+                {href ? (
+                  // The title is the row's one link; its ::after stretches over the
+                  // whole row, so the card is one tap target on phones.
+                  <a className="event-title-link" href={href} target="_blank" rel="noreferrer">
+                    {event.title}
+                  </a>
+                ) : (
+                  event.title
+                )}
+              </h3>
               <p className="event-meta">
                 <span>
                   <Clock3 aria-hidden="true" />
@@ -71,15 +82,13 @@ export function EventList({
                 <p className="event-description">{event.description}</p>
               )}
             </div>
-            <a
-              className="event-link"
-              href={event.calendarUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`Open ${event.title} in Google Calendar`}
-            >
-              <ArrowUpRight aria-hidden="true" />
-            </a>
+            {/* A visual cue only: the title link above covers the row, so this is
+                not a second tab stop for the same place. */}
+            {href && (
+              <span className="event-link" aria-hidden="true">
+                <ArrowUpRight />
+              </span>
+            )}
           </li>
         );
       })}

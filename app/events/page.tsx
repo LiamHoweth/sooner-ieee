@@ -63,7 +63,7 @@ export default async function EventsPage() {
                 </h3>
                 <p>
                   {feed.status === 'error'
-                    ? 'The rest of the site is working. Try the calendar below or check Discord for the latest.'
+                    ? 'Try the calendar below, or check Discord for the latest.'
                     : 'There are no future dates on the public calendar yet. Join Discord to hear about the next meeting first.'}
                 </p>
               </div>
@@ -93,7 +93,7 @@ export default async function EventsPage() {
               </a>
               <a className="button button-outline" href={chapter.calendarIcsUrl} target="_blank" rel="noreferrer">
                 <Rss aria-hidden="true" />
-                iCal feed for Apple or Outlook
+                Apple / Outlook feed
               </a>
             </div>
           </div>
