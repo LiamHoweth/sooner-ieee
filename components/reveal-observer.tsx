@@ -29,7 +29,9 @@ export function RevealObserver() {
           observer.unobserve(entry.target);
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+      // Threshold 0: tall blocks (the phone tile grid runs past a screen) reveal as
+      // soon as their top edge is 8% into the viewport, not once 12% of them shows.
+      { rootMargin: '0px 0px -8% 0px', threshold: 0 },
     );
     pending.forEach((el) => observer.observe(el));
 
