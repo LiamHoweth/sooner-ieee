@@ -1,18 +1,18 @@
 import type { NextConfig } from 'next';
 
-const siteBasePath = process.env.GITHUB_ACTIONS ? '/sooner-ieee' : '';
+// Cloudflare serves the site from the domain root, so there is no base path. SITE_BASE_PATH
+// (for example `/sooner-ieee`) is only for hosting the export below a subfolder; nothing uses it
+// now. Don't derive it from CI variables: the Cloudflare deploy runs in GitHub Actions too.
+const siteBasePath = process.env.SITE_BASE_PATH ?? '';
 
 const nextConfig: NextConfig = {
-  // GitHub Pages can serve only static assets. Vinext uses this setting to
-  // prerender the App Router routes into HTML during the build.
+  // The site is static files. Vinext uses this setting to prerender the App Router routes into
+  // HTML during the build.
   output: 'export',
-  // Project Pages sites live below the repository name rather than at the
-  // domain root. Assets need that prefix, while route URLs are adjusted in the
-  // deployment workflow after Vinext has prerendered them.
+  // Assets need the base path as a prefix when the site lives below the domain root.
   assetPrefix: siteBasePath,
-  // Client-rendered navigation (including the mobile sheet) needs the same
-  // Pages paths as the exported HTML; post-build HTML rewriting cannot reach it.
-  // NEXT_PUBLIC_API_URL points at the Railway API (server/). Locally it comes from
+  // Client-rendered navigation (including the mobile sheet) needs the same base path as the
+  // exported HTML. NEXT_PUBLIC_API_URL points at the Railway API (server/). Locally it comes from
   // .env.local; for deploys, scripts/deploy-cloudflare.mjs sets the production address.
   env: {
     NEXT_PUBLIC_SITE_BASE_PATH: siteBasePath,

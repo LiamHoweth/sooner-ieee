@@ -33,5 +33,11 @@ if (!scripts.some((code) => code.includes(api)) || scripts.some((code) => /https
   console.error(`The build doesn't point at ${api}. Not deploying.`);
   process.exit(1);
 }
+// Cloudflare serves from the domain root. A build with a base path (SITE_BASE_PATH) would load
+// with no styles or scripts.
+if (!readFileSync('dist/client/index.html', 'utf8').includes('src="/_next/')) {
+  console.error('The build loads its scripts from below a base path, but the site is served from the domain root. Unset SITE_BASE_PATH. Not deploying.');
+  process.exit(1);
+}
 run('node', ['scripts/cloudflare-headers.mjs', api]);
 run('npx', ['wrangler', 'deploy', '--config', 'deploy/cloudflare/wrangler.jsonc', ...process.argv.slice(2)]);

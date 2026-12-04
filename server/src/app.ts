@@ -77,7 +77,7 @@ const username = z
 
 const newAdminSchema = z.object({
   username,
-  email: z.string().trim().toLowerCase().email('Use a valid Gmail or email address').max(200),
+  email: z.string().trim().toLowerCase().email('Use a valid email address').max(200),
   displayName: z.string().trim().min(1).max(80),
   role: z.enum(['owner', 'admin']).default('admin'),
   password: z.string(),
@@ -112,7 +112,7 @@ const inviteTokenSchema = z.object({ token: z.string().min(20).max(200) });
 
 const acceptInviteSchema = inviteTokenSchema.extend({
   username,
-  email: z.string().trim().toLowerCase().email('Use a valid Gmail or email address').max(200),
+  email: z.string().trim().toLowerCase().email('Use a valid email address').max(200),
   displayName: z.string().trim().min(1, 'Add your name').max(80),
   password: z.string(),
   remember: z.boolean().default(false),
