@@ -9,7 +9,21 @@ const api = process.env.NEXT_PUBLIC_API_URL || 'https://ieee-sooners-api-product
 const env = { ...process.env, NEXT_PUBLIC_API_URL: api };
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: 'inherit', env });
 
+// The calendar is fetched at build time (4 s timeout). If Google is slow, the Events page builds
+// with "The calendar is temporarily unavailable" and no dates. Rebuild once, then refuse.
+const calendarLoaded = () => {
+  const events = readFileSync('dist/client/events.html', 'utf8');
+  return events.includes('class="event-row') || events.includes('New dates are being finalized');
+};
 run('npm', ['run', 'build']);
+if (!calendarLoaded()) {
+  console.warn('The calendar feed did not load during the build. Rebuilding once.');
+  run('npm', ['run', 'build']);
+  if (!calendarLoaded()) {
+    console.error('The calendar feed still did not load, so the Events page would be empty. Not deploying.');
+    process.exit(1);
+  }
+}
 // A process variable beats .env.local, but check the bundles anyway: a site built against
 // localhost would load with every post, form and admin page broken.
 const scripts = readdirSync('dist/client', { recursive: true })
