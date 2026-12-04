@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isEmail } from '@/components/contact-form';
 import { api, ApiError, apiConfigured } from '@/lib/api';
 import { chapter } from '@/lib/chapter-content';
+import { sitePath } from '@/lib/site-path';
 
 // Levels and ways to help follow the chapter's sponsorship packet (2025-26). The
 // values must match LEVELS and INTERESTS in server/src/sponsors.ts.
@@ -347,9 +348,14 @@ export function SponsorApplicationForm() {
           {status.kind === 'sending' ? 'Sending…' : 'Send application'}
         </button>
         <p aria-live="polite" className={status.kind === 'error' ? 'apply-error' : 'apply-note'}>
-          {status.kind === 'error'
-            ? status.message
-            : 'We only use your details to reply about sponsorship. Declined applications are deleted after two years.'}
+          {status.kind === 'error' ? (
+            status.message
+          ) : (
+            <>
+              We only use your details to arrange sponsorship, with our treasurer and the OU Foundation if you give.
+              Declined applications are deleted after two years. <a href={sitePath('/privacy#privacy')}>Privacy</a>
+            </>
+          )}
         </p>
       </div>
     </form>

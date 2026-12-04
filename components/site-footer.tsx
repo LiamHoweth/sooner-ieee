@@ -66,7 +66,7 @@ export function SiteFooter() {
 
       <div className="site-container footer-credits">
         <p>
-          Event photos © IEEE Sooners. Storm photograph:{' '}
+          Event photos from the chapter’s collection. Storm photograph:{' '}
           {photoList.map((photo, index) => (
             <span key={photo.credit.page}>
               <a href={photo.credit.page} target="_blank" rel="noreferrer">
@@ -79,14 +79,27 @@ export function SiteFooter() {
               {index < photoList.length - 1 ? '; ' : '. '}
             </span>
           ))}
-          Via Wikimedia Commons. Logos © IEEE Sooners, used with approval.
+          Via Wikimedia Commons. IEEE is a registered trademark of IEEE. “Sooners” is a trademark of the University
+          of Oklahoma, used in the chapter logo with permission.
+        </p>
+        <p>
+          Run by student officers. This is not an official University of Oklahoma website, and its content does not
+          necessarily reflect the views of the University of Oklahoma or IEEE.
         </p>
       </div>
 
       <div className="footer-bottom">
         <div className="site-container footer-bottom-inner">
           <span>© {new Date().getFullYear()} IEEE Sooners</span>
-          <span>Student-led at the University of Oklahoma</span>
+          <a className="footer-signin" href={sitePath('/privacy')}>
+            Privacy &amp; policies
+          </a>
+          <a className="footer-signin" href={sitePath('/terms')}>
+            Terms
+          </a>
+          <a className="footer-signin" href={sitePath('/privacy#accessibility')}>
+            Accessibility
+          </a>
           <a className="footer-signin" href={sitePath('/admin')}>
             Officer sign-in
           </a>

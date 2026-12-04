@@ -95,7 +95,19 @@ export const postInputSchema = z
   .refine((input) => !input.expiresAt || !input.publishedAt || Date.parse(input.expiresAt) > Date.parse(input.publishedAt), {
     message: EXPIRES_BEFORE_PUBLISH,
     path: ['expiresAt'],
+  })
+  // Every published photo needs a description (WCAG 1.1.1). Matches firstMissingAlt in lib/post-draft.ts.
+  .refine((input) => input.status !== 'published' || !missingAlt(input), {
+    message: 'Describe every photo before publishing. Fill in “Describe the photo” for each one.',
+    path: ['blocks'],
   });
+
+function missingAlt(input: { coverUploadId: string | null; coverAlt: string; blocks: Block[] }) {
+  if (input.coverUploadId && !input.coverAlt) return true;
+  return input.blocks.some(
+    (block) => (block.type === 'image' && !block.alt) || (block.type === 'gallery' && block.images.some((image) => !image.alt)),
+  );
+}
 
 export type PostInput = z.infer<typeof postInputSchema>;
 

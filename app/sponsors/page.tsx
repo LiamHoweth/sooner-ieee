@@ -150,7 +150,8 @@ export default function SponsorsPage() {
               </li>
               <li>
                 <strong>Give through OU</strong>
-                Gifts go through the OU Foundation, a 501(c)(3) nonprofit, so they’re tax-deductible.{' '}
+                Gifts go through the OU Foundation, a 501(c)(3) nonprofit, which sends the receipt. They may be
+                tax-deductible as the law allows, less the value of any benefits you receive; ask your tax adviser.{' '}
                 <a href={chapter.donationGuide} target="_blank" rel="noreferrer">
                   OU giving instructions
                 </a>

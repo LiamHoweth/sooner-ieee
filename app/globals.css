@@ -43,6 +43,8 @@
   --gray: #5c5c5c;
   --fog: #f4f2ee;
   --line: #ddd8cf;
+  /* Form field outlines: 3:1 or more on white and fog (WCAG 1.4.11). */
+  --field-line: #857e74;
   --storm: #0c0f14;
   --white: #ffffff;
 
@@ -1841,6 +1843,7 @@ fieldset.post-filter {
 }
 
 .apply-actions .apply-error a,
+.apply-actions .apply-note a,
 .contact-fallback a:not(.button) {
   color: var(--crimson);
   font-weight: 700;
@@ -3160,6 +3163,10 @@ fieldset.post-filter {
   color: rgb(255 255 255 / 80%);
 }
 
+.footer-credits p + p {
+  margin-top: 0.75rem;
+}
+
 .footer-credits a {
   text-decoration: underline;
   text-decoration-color: rgb(255 255 255 / 45%);
@@ -3183,6 +3190,7 @@ fieldset.post-filter {
   display: flex;
   min-height: 3.5rem;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 1rem;
 }
@@ -3836,7 +3844,7 @@ fieldset.post-filter {
   width: 100%;
   min-height: 3rem;
   padding: 0.65rem 0.85rem;
-  border: 2px solid var(--line);
+  border: 2px solid var(--field-line);
   border-radius: 0;
   background: var(--white);
   color: var(--ink);
@@ -5122,7 +5130,36 @@ fieldset.post-filter {
   gap: 0.5rem;
 }
 
+.admin-library-cell {
+  position: relative;
+}
+
+.admin-library-delete {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  background: rgb(0 0 0 / 70%);
+  color: var(--white);
+  cursor: pointer;
+}
+
+.admin-library-delete:hover,
+.admin-library-delete:focus-visible {
+  background: var(--crimson);
+}
+
+.admin-library-delete svg {
+  width: 1rem;
+  height: 1rem;
+}
+
 .admin-library-item {
+  width: 100%;
   padding: 0;
   border: 3px solid transparent;
   background: var(--fog);

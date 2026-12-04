@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { api, ApiError, apiConfigured } from '@/lib/api';
 import { chapter } from '@/lib/chapter-content';
+import { sitePath } from '@/lib/site-path';
 
 // Must match POST /api/messages in server/.
 export const TOPICS = ['Sponsorship', 'Membership', 'Events', 'Press', 'Other'] as const;
@@ -300,7 +301,10 @@ export function ContactForm() {
               We could not send that right now. Email <a href={mailto(current.topic)}>{chapter.email}</a> instead.
             </>
           ) : (
-            'Your message goes to the student officers, who only use your details to reply. Answered messages are deleted after two years.'
+            <>
+              Your message goes to the student officers, who only use your details to reply. Messages are deleted two
+              years after they are archived. <a href={sitePath('/privacy#privacy')}>Privacy</a>
+            </>
           )}
         </p>
       </div>

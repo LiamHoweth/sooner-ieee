@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PostArticle } from '@/components/post-content';
 import { PostCard } from '@/components/post-feed';
 import { api, ApiError } from '@/lib/api';
-import { addPhotos, autoSummary, dayAfter, firstPhoto, isAutoCover, lastEventDate, prepareBlocks } from '@/lib/post-draft';
+import { addPhotos, autoSummary, dayAfter, firstMissingAlt, firstPhoto, isAutoCover, lastEventDate, prepareBlocks } from '@/lib/post-draft';
 import { accentForCategory, getTemplate, type TemplateId, templateForCategory } from '@/lib/post-templates';
 import { type Accent, type Block, type BlockType, CATEGORIES, emptyBlock, type Post } from '@/lib/posts';
 import { UPLOAD_ACCEPT } from '@/lib/upload-limits';
@@ -239,6 +239,18 @@ export function PostEditor({ postId, onBack }: { postId: number | null; onBack: 
       return false;
     }
     const cover = snapshot.cover ?? firstPhoto(blocks);
+    if (status === 'published') {
+      const missing = firstMissingAlt(snapshot.blocks);
+      if (missing !== -1 || (cover && !cover.alt.trim())) {
+        setNotice({
+          tone: 'error',
+          text: 'Describe every photo before publishing, so people using screen readers know what it shows. Fill in “Describe the photo” for each one.',
+        });
+        setView('edit');
+        if (missing !== -1) requestAnimationFrame(() => document.getElementById(`post-block-${missing}`)?.focus());
+        return false;
+      }
+    }
     setBusy(true);
     try {
       const { post } = await api<{ post: Post }>(id ? `/api/admin/posts/${id}` : '/api/admin/posts', {

@@ -34,7 +34,7 @@ describe('post rich text', () => {
   it('only embeds YouTube and Vimeo', () => {
     expect(videoEmbedUrl('https://www.youtube.com/watch?v=abc123')).toBe('https://www.youtube-nocookie.com/embed/abc123');
     expect(videoEmbedUrl('https://youtu.be/abc123')).toBe('https://www.youtube-nocookie.com/embed/abc123');
-    expect(videoEmbedUrl('https://vimeo.com/42')).toBe('https://player.vimeo.com/video/42');
+    expect(videoEmbedUrl('https://vimeo.com/42')).toBe('https://player.vimeo.com/video/42?dnt=1');
     expect(videoEmbedUrl('https://evil.example/video')).toBeNull();
   });
 });

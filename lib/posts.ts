@@ -108,7 +108,7 @@ export function videoEmbedUrl(url: string) {
   if (id !== undefined) return YOUTUBE_ID.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
   if (host === 'vimeo.com') id = parts[0];
   else if (host === 'player.vimeo.com' && parts[0] === 'video') id = parts[1];
-  return id !== undefined && VIMEO_ID.test(id) ? `https://player.vimeo.com/video/${id}` : null;
+  return id !== undefined && VIMEO_ID.test(id) ? `https://player.vimeo.com/video/${id}?dnt=1` : null;
 }
 
 /**

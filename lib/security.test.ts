@@ -19,7 +19,7 @@ describe('isSafeHref', () => {
 describe('videoEmbedUrl', () => {
   it('rebuilds the embed address from a checked id', () => {
     expect(videoEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
-    expect(videoEmbedUrl('https://player.vimeo.com/video/76979871?h=abc')).toBe('https://player.vimeo.com/video/76979871');
+    expect(videoEmbedUrl('https://player.vimeo.com/video/76979871?h=abc')).toBe('https://player.vimeo.com/video/76979871?dnt=1');
   });
 
   it('refuses ids that would point the frame somewhere else', () => {

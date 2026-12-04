@@ -5,6 +5,7 @@ import {
   autoSummary,
   blockProblem,
   dayAfter,
+  firstMissingAlt,
   firstPhoto,
   firstSentence,
   isAutoCover,
@@ -140,5 +141,17 @@ describe('templates', () => {
     expect(accentForCategory('Something custom')).toBe('crimson');
     for (const category of CATEGORIES) expect(['crimson', 'blue', 'storm']).toContain(accentForCategory(category));
     expect(templateForCategory('Opportunity')?.id).toBe('opportunity');
+  });
+});
+
+describe('photo descriptions before publishing', () => {
+  it('finds the first photo with no description', () => {
+    const blocks: Block[] = [
+      { type: 'image', uploadId: '', alt: '', caption: '', width: 'wide' },
+      { type: 'image', uploadId: 'a'.repeat(24), alt: 'Soldering a kit', caption: '', width: 'wide' },
+      { type: 'gallery', images: [{ uploadId: 'b'.repeat(24), alt: '  ' }], layout: 'grid' },
+    ];
+    expect(firstMissingAlt(blocks)).toBe(2);
+    expect(firstMissingAlt(blocks.slice(0, 2))).toBe(-1);
   });
 });
