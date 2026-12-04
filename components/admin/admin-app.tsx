@@ -26,8 +26,8 @@ const readResetToken = () => /#reset=([\w-]+)/.exec(window.location.hash)?.[1] ?
 // still works until they expire.
 const readInviteToken = () => /#invite=([\w-]+)/.exec(window.location.hash)?.[1] ?? new URLSearchParams(window.location.search).get('invite') ?? '';
 const readHasSession = () => session.get() !== null;
-// The admin page must never be shown inside another site's frame (clickjacking). GitHub Pages
-// can't send a frame-blocking header, so the page checks for itself.
+// The admin page must never be shown inside another site's frame (clickjacking). The headers
+// (scripts/cloudflare-headers.mjs) block framing too; this check also covers a copy served without them.
 const readFramed = () => {
   try {
     return window.top !== window.self;

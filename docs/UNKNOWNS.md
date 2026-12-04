@@ -32,11 +32,11 @@ and say where the answer came from.
 - [ ] **Coin effects**: is adding lighting, bevel and thickness to the logo on the 3D coin acceptable? DESIGN.md says never to recolour or redraw the logos.
 - [ ] **Alternate colorway names** on the About page: they were matched to the SVGs by eye (Crimson = #5, Blue = #3, Red = #7, Black = #2, Red outlined = #8). Confirm the names and the mapping.
 - [ ] **Coin caption wording** ("Primary mark · OU crimson" / "Secondary mark · IEEE blue"): approved, or should it say something else?
-- [ ] **Unpublish the old GitHub Pages copy.** The deploy workflow was removed on 2026-12-03, so the copy at `liamhoweth.github.io/sooner-ieee` no longer updates. Update shared links (bios, posts, OU Engage) to https://ieee-sooners-web-production.up.railway.app, then unpublish it under Settings → Pages and remove `https://liamhoweth.github.io` from the API's `ALLOWED_ORIGINS` (docs/BACKEND.md, step 7).
+- [ ] **Unpublish the old GitHub Pages copy.** It no longer updates. Update shared links (bios, posts, OU Engage) to https://ieeesooners.org, then unpublish it under Settings → Pages.
 - [ ] **Bot protection on the public forms.** The contact and sponsor forms rely on rate limits and a honeypot. Cloudflare Turnstile would stop scripted spam but needs a Cloudflare account and a site key.
 - [ ] **vinext 1.4 upgrade.** Clears the last `npm audit` advisories (2 high, 2 moderate, in the build tool), but needs React 19.3 and a full site check.
 - [ ] **Email on the API**: the code is ready (2026-11-27). Form alerts go to `ieee@ou.edu` once the Apps Script mail relay is set up under the chapter Gmail and its URL and secret are added to Railway (docs/BACKEND.md → Email). Railway's Hobby plan blocks SMTP, which is why it uses the relay. Until then, invite links must be copied by hand and alerts only show in the officer Inbox.
 - [ ] **Region 5 website competition 2027**: entering or not? The rules aren't published yet; the old guidelines link returns a 404.
-- [ ] **Domain**: ieeesooners.org is already registered (July 2025, through Cloudflare) and shows a live page titled "IEEE Sooners Student Branch." Who owns it, and can the chapter use it? Alternatives: an ou.edu address through OU IT; ieeesooners.com or ieee-sooners.org (both unregistered when checked on 2026-10-30).
+- [x] **Domain**: ieeesooners.org is in the chapter's Cloudflare account and serves this site since 2026-12-03 (it replaced an older WordPress.com page).
 - [ ] **"Sooners" in a domain name**: check with OU (Student Life or Licensing) that a student org may use the trademark in its own domain.
 - [ ] **Sooner Racing Team reference**: soonerracing.com currently redirects to an unrelated site. Don't link to it until the team confirms its real domain.

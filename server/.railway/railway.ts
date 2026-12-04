@@ -34,30 +34,11 @@ export default defineRailway(() => {
     volumeMounts: { '/data': data },
   });
 
-  // The public website: Vinext prerenders it, Caddy serves it (deploy/web/). Stateless, so
-  // it can redeploy at any time without touching the API or its volume. It needs the
-  // NEXT_PUBLIC_API_URL variable (set in the dashboard, see docs/BACKEND.md) at build time.
-  const web = service('ieee-sooners-web', {
-    source: github('LiamHoweth/sooner-ieee', { branch: 'main' }),
-    build: {
-      builder: 'DOCKERFILE',
-      dockerfilePath: 'deploy/web/Dockerfile',
-      // Rebuild on every push to main. A rule of ['/**', '!/server/**'] made Railway skip merged
-      // pull requests that changed the site ("No changes to watched files", 2026-11-27), so the
-      // site went stale. An extra rebuild after API-only changes is cheap; a stale site isn't.
-      watchPatterns: [],
-    },
-    deploy: {
-      restartPolicyType: 'ON_FAILURE',
-      restartPolicyMaxRetries: 10,
-    },
-    healthcheck: '/health',
-    healthcheckTimeout: 60,
-    replicas: { sfo: 1 },
-  });
+  // The website is not here: it is static files on Cloudflare (deploy/cloudflare/, since
+  // 2026-12-03). Its Railway service, ieee-sooners-web, was removed then.
 
   return project('IEEE Sooners', {
     variables: { managed: false },
-    resources: [api, data, web],
+    resources: [api, data],
   });
 });

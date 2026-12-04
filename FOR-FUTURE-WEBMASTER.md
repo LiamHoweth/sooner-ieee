@@ -23,6 +23,7 @@ assistants. The commit history tells the story:
 | Nov 27, 2026 | Prepared a Railway service to host the website itself (not switched on yet). Replaced stock photos with real chapter photos from the officers' Drive. |
 | Nov 27, 2026 | Shipped the work below: the API first (so the new sponsor form never met the old API), then the website. Created the `ieee-sooners-web` Railway service and moved the API's links to it; GitHub Pages stays on until it's turned off. |
 | Late Nov 2026 | Added the 2026–27 officers to the About page as photoshoot portraits (a still row on wide screens, a gliding strip on phones), recropped the About group photo, and made a click flip the coin to its blue side (and back). Rebuilt the sponsor application around the sponsorship packet's levels (form, API and admin inbox), replaced photos of company talks with club-only events, and fixed small phone issues (tap sizes, tiny text). |
+| Dec 3, 2026 | Shipped the fixes from the December security audit. Moved the website to Cloudflare at https://ieeesooners.org, replacing the Railway website service and the older WordPress page on that domain. Removed the GitHub Pages deploy workflow. The API stays on Railway. |
 
 Two ideas shaped everything:
 
@@ -36,7 +37,7 @@ Two ideas shaped everything:
 
 | What | Where it lives | In plain words |
 |---|---|---|
-| The website | `app/` (pages), `components/` (building blocks), `lib/` (data and helpers) | The pages people see. Built with Vinext, a Next.js-style React framework, into plain files. Served by Railway at https://ieee-sooners-web-production.up.railway.app (GitHub Pages at https://liamhoweth.github.io/sooner-ieee/ runs in parallel until it's turned off). |
+| The website | `app/` (pages), `components/` (building blocks), `lib/` (data and helpers) | The pages people see. Built with Vinext, a Next.js-style React framework, into plain files. Served by Cloudflare at https://ieeesooners.org (config in `deploy/cloudflare/`). |
 | The API | `server/` → Railway | A small server that stores what officers change while the site is live: news posts, uploaded images, officer accounts, sponsor applications and contact messages. |
 | Email alerts | A Google Apps Script under the chapter Gmail (code in `server/scripts/mail-relay.gs`) | Every sponsor application and contact message emails `ieee@ou.edu`. Railway's Hobby plan blocks normal email (SMTP), so the API hands each email to this script. Setup: [docs/BACKEND.md → Email](docs/BACKEND.md#email). |
 | Events | The chapter's public Google Calendar (`ieee.sooner@gmail.com`) | Pulled in when the site is built and embedded on the Events page. Add events in Google Calendar, not in the code. |
@@ -49,8 +50,8 @@ Two ideas shaped everything:
 
 ### 1. Get the accounts
 
-The site depends on a GitHub repository, a Railway project, the admin area, the chapter Google
-account and `ieee@ou.edu`. [docs/HANDOFF.md](docs/HANDOFF.md) lists who owns each one and walks
+The site depends on a GitHub repository, the chapter Cloudflare account (website and domain), a
+Railway project (API), the admin area, the chapter Google account and `ieee@ou.edu`. [docs/HANDOFF.md](docs/HANDOFF.md) lists who owns each one and walks
 through transferring them. Do it together with the outgoing webmaster if you can.
 
 ### 2. Run it on your computer
@@ -65,14 +66,15 @@ To try those pages too, run the API next to the site: `cd server && npm install 
 `NEXT_PUBLIC_API_URL=http://localhost:8080` in a `.env.local` file at the repo root, then restart
 `npm run dev`. The admin area also needs a local owner account; README explains how.
 
-On Windows, also read [docs/CONTINUE-HERE.md → Working on Windows](docs/CONTINUE-HERE.md#working-on-windows)
-(while that file exists). Two things trip people up:
+On Windows, three things trip people up:
 
 - `npm run lint` reports a pile of errors in `components/ui/`. They aren't real: Windows doesn't
   strip the single quotes in the script's ignore pattern. Run this instead:
   `npx oxlint app lib components --ignore-pattern "components/ui/**"`
 - Some files may check out with Windows line endings. Git converts them back on commit, so it's
   harmless, but keep `.gitattributes` as it is.
+- `scripts/prepare-photo.mjs` converts HEIC and RAW photos with macOS `sips`, which Windows doesn't
+  have. Convert those to JPEG first, then run the script on the JPEG.
 
 ### 3. Before you publish a change
 
@@ -134,11 +136,9 @@ and `components/admin/inbox-panel.tsx` (labels in the officer inbox), plus the s
 
 - [docs/UNKNOWNS.md](docs/UNKNOWNS.md): things only the chapter can answer (approvals, numbers,
   consent).
-- [docs/CONTINUE-HERE.md → Still to do](docs/CONTINUE-HERE.md#still-to-do-in-order): work in
-  progress, in order. It's meant to be deleted once everything in it is done.
 - [docs/OFFICER-GUIDE.md](docs/OFFICER-GUIDE.md): send this to officers who write news posts or
   answer the Inbox.
-- [docs/BACKEND.md](docs/BACKEND.md): the API, Railway, environment variables, backups.
+- [docs/BACKEND.md](docs/BACKEND.md): the API, Railway, Cloudflare, environment variables, backups.
 
 ## For AI coding agents
 
@@ -151,9 +151,8 @@ similar), tell it: *"Read FOR-FUTURE-WEBMASTER.md first and follow its agent sec
 
 1. This file.
 2. [AGENT_NOTES.md](AGENT_NOTES.md): technical gotchas.
-3. [docs/CONTINUE-HERE.md](docs/CONTINUE-HERE.md), if it exists: work in progress and its order.
-4. [DESIGN.md](DESIGN.md): before any visual change.
-5. [docs/BACKEND.md](docs/BACKEND.md): before touching `server/`, auth, environment variables or
+3. [DESIGN.md](DESIGN.md): before any visual change.
+4. [docs/BACKEND.md](docs/BACKEND.md): before touching `server/`, auth, environment variables or
    deployment.
 
 ### Hard rules
@@ -175,7 +174,7 @@ similar), tell it: *"Read FOR-FUTURE-WEBMASTER.md first and follow its agent sec
   "Sponsorship levels" above.
 - **Ask before publishing personal details** (personal emails, hometowns, class years) and before
   adding sponsors or sponsor logos.
-- **Keep LF line endings.** `.gitattributes` enforces them; CRLF breaks the Dockerfile and Caddyfile.
+- **Keep LF line endings.** `.gitattributes` enforces them.
   When you convert line endings yourself, touch **text files only** (filter by extension, e.g.
   `git diff --name-only -- '*.ts' '*.tsx' '*.css' '*.md' '*.json'`). Running `sed` over an image
   strips bytes and silently breaks it: the browser shows an empty frame. This happened once to the
@@ -183,10 +182,10 @@ similar), tell it: *"Read FOR-FUTURE-WEBMASTER.md first and follow its agent sec
 - **Post block schemas exist twice** and must match: `server/src/posts.ts` (validation) and
   `lib/posts.ts` (rendering and editor).
 - **Database changes** only as new entries at the end of `MIGRATIONS` in `server/src/db.ts`.
-- **Railway:** run `railway config plan` from `server/` and require `0 to destroy` before
-  `railway config apply`. The volume holds all the data.
-- **GitHub Pages:** keep the asset-prefix, link-rewrite and `.nojekyll` steps in
-  `.github/workflows/deploy-pages.yml`. Use `lib/site-path.ts` for internal links.
+- **Railway** now hosts only the API. Run `railway config plan` from `server/` and require
+  `0 to destroy` before `railway config apply`. The volume holds all the data.
+- **Cloudflare:** deploy the website with `npm run deploy`. Security headers and the CSP are in
+  `scripts/cloudflare-headers.mjs`. Keep using `lib/site-path.ts` for internal links.
 - **Check phone and desktop.** Look at every page you change at 375px wide and at desktop width
   before calling it done. No sideways scrolling.
 - **Respect reduced motion.** Anything that moves needs a still version under

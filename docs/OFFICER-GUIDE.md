@@ -1,6 +1,6 @@
 # Officer guide: news posts and the inbox
 
-The admin area lives at **/admin** on the website (https://ieee-sooners-web-production.up.railway.app/admin). It doesn't appear in the menu. Bookmark it.
+The admin area lives at **/admin** on the website (https://ieeesooners.org/admin). It doesn't appear in the menu. Bookmark it.
 
 ## Signing in
 

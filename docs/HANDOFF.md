@@ -8,7 +8,8 @@ person if you can, before your last semester ends.
 | Thing | Current owner | Where |
 |---|---|---|
 | Code repository | Liam Howeth (GitHub `LiamHoweth`) | https://github.com/LiamHoweth/sooner-ieee |
-| Website hosting | Liam Howeth's Railway account | Project **IEEE Sooners** → service `ieee-sooners-web` → https://ieee-sooners-web-production.up.railway.app |
+| Website hosting and domain | Chapter Cloudflare account | Worker `ieee-sooners-web` → https://ieeesooners.org (domain registered through Cloudflare, renews June 6, 2027) |
+| Deploy token | Repo secret `CLOUDFLARE_API_TOKEN` | Rotate it at each handoff (docs/BACKEND.md → Website on Cloudflare) |
 | API and database | Liam Howeth's Railway account | Project **IEEE Sooners** → service `ieee-sooners-api` → https://ieee-sooners-api-production.up.railway.app |
 | Admin accounts | Inside the site (Admin → Admins) | `/admin` |
 | Event calendar | Chapter Google account `ieee.sooner@gmail.com` | Google Calendar |
@@ -96,8 +97,8 @@ Either way, confirm:
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Posts page says "Posts are taking a break" | API down, or `NEXT_PUBLIC_API_URL` wrong | Open `<api>/api/health`. Check Railway deploy logs and the website service's variable. |
-| Admin says "Admin is not connected" | Site built without `NEXT_PUBLIC_API_URL` | Set it on `ieee-sooners-web` and redeploy. |
-| Images, posts or forms blocked in the browser console ("Content Security Policy") | `NEXT_PUBLIC_API_URL` missing at runtime, or a new embed host | Caddy reads the variable for its CSP. New iframe hosts go in `frame-src` in `deploy/web/Caddyfile`. |
+| Admin says "Admin is not connected" | Site built without the API address | Redeploy with `npm run deploy`, which sets it. |
+| Images, posts or forms blocked in the browser console ("Content Security Policy") | API moved, or a new embed host | The CSP comes from `scripts/cloudflare-headers.mjs`. New iframe hosts go in its `frame-src`. |
 | Contact form fails, or the Inbox says "Not found" | API is older than the website (no `/api/messages`) | Redeploy the Railway API from the latest `main`. Migrations run on their own at startup. |
 | "This invite link has expired or was already used" | The link is over 7 days old, was used, or was cancelled | An owner makes a new invite under Admins. |
 | Invite links point at the wrong address | `ADMIN_URL` on Railway is out of date | Set it to the live admin page, for example after a repo transfer. |
@@ -105,5 +106,5 @@ Either way, confirm:
 | Images missing after a deploy | Volume not mounted or `DATA_DIR` wrong | The volume must be at `/data` with `DATA_DIR=/data`. |
 | "Too many sign-in attempts" | 10 wrong passwords from that device (or 50 an hour from everywhere) | Wait 15 minutes, try another device, or an owner resets the password. |
 | Locked out, no owner can sign in | All owners lost their passwords | Run `railway ssh --service ieee-sooners-api` from the `server/` folder, then `node --disable-warning=ExperimentalWarning scripts/set-password.mjs <username> --owner` (the container has no npm). It asks for the new password. |
-| Events page empty | Calendar feed unavailable at build time | Redeploy `ieee-sooners-web`. Check the calendar is still public. |
+| Events page empty | Calendar feed unavailable at build time | Re-run the **Deploy website** workflow in GitHub Actions. Check the calendar is still public. |
 | Fonts look wrong locally | Stale `.vinext/fonts` cache after moving the folder | Delete `.vinext/fonts/*` and restart the dev server. |
