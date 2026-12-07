@@ -70,7 +70,7 @@ Either way, confirm:
 - `https://<api-domain>/api/health` returns `ok`.
 - Posts appear on `/news`.
 - Sign-in works.
-- A test sponsor application and a test Contact-page message both show up in the admin **Inbox**.
+- A test partnership inquiry and a test Contact-page message both show up in the admin **Inbox**.
   Delete them afterwards (owners only).
 
 ## 4. Hand over the admin area
@@ -89,8 +89,8 @@ Either way, confirm:
 
 - [ ] Update the officer roster in `lib/chapter-content.ts`
 - [ ] Invite the new officers (Admins → Invite officer) and disable accounts for those who left
-- [ ] Update current sponsors in `lib/chapter-content.ts` (logos need the sponsor's permission)
-- [ ] Check that the sponsorship packet link in `lib/chapter-content.ts` is current
+- [ ] Update current partners in `lib/chapter-content.ts` and their logos in `assets/partners/` (logos need the partner's permission)
+- [ ] Each fall, replace the partnership packet PDF in `public/` and update `lib/partnership-packet.ts` (file name, facts, ways to partner)
 - [ ] Make an encrypted backup (`npm run backup` with `BACKUP_PUBLIC_KEY` set) and copy it off Railway, or download a database backup (Admin → My account → Backups) into encrypted storage
 - [ ] Railway volume backups need a Pro workspace. If you're on Pro, confirm they're scheduled; if not, the backup in the line above is your only one
 - [ ] Swap in new chapter photos (people pictured must be okay with it) and update the credits

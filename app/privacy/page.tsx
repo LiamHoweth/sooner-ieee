@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 // Keep every statement here true to the code: server/src/db.ts (purgeOldInbox), server/src/app.ts
 // (alerts, exports), server/src/auth.ts (throttles), lib/api.ts (browser storage), lib/posts.ts (embeds).
 // Update this page in the same change as any of those.
-const UPDATED = 'December 3, 2026';
+const UPDATED = 'December 6, 2026';
 
 export default function PrivacyPage() {
   const email = (
@@ -64,8 +64,8 @@ export default function PrivacyPage() {
               inbox ({chapter.email}) so an officer can answer.
             </p>
             <p>
-              <strong>Sponsor application.</strong> We collect your organization, name, work email, optional phone and
-              website, and what you have in mind. Officers use it to reply and to arrange the sponsorship, including
+              <strong>Partnership form.</strong> We collect your organization, name, work email, optional phone and
+              website, and what you have in mind. Officers use it to reply and to arrange the partnership, including
               with the chapter treasurer and the OU Foundation if you give. A copy is emailed to the chapter inbox.
             </p>
             <p>
@@ -76,8 +76,8 @@ export default function PrivacyPage() {
             </p>
             <p>
               <strong>How long we keep it.</strong> Contact messages are deleted two years after officers archive
-              them, and declined sponsor applications two years after they are declined. Other applications are kept
-              as a record of the sponsorship conversation. Copies can remain in the chapter inbox and in backups until
+              them, and declined partnership inquiries two years after they are declined. Other inquiries are kept
+              as a record of the partnership conversation. Copies can remain in the chapter inbox and in backups until
               those are cleared. IP addresses are used only to block spam and are deleted after 24 hours.
             </p>
             <p>

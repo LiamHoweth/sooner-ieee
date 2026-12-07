@@ -204,7 +204,7 @@ describe('posts and public routes', () => {
 });
 
 describe('owner-only data', () => {
-  it('keeps the sponsor CSV to owners', async () => {
+  it('keeps the partnership inquiries CSV to owners', async () => {
     const token = await signIn('officer', 'first new passphrase', '198.51.100.10').catch(() => signIn('officer', 'second new passphrase', '198.51.100.10'));
     assert.equal((await call('GET', '/api/admin/sponsor-applications.csv', undefined, token)).status, 403);
     assert.equal((await call('GET', '/api/admin/sponsor-applications.csv', undefined, ownerToken)).status, 200);

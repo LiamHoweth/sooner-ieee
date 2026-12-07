@@ -85,21 +85,22 @@ posts stay at the top of the News page). Formatting tips are there too.
 - Only post photos of people who are okay being online. Never post student IDs, emails or
   anything personal.
 - Only post photos you or another member took, or ones you have permission to use. Don't copy
-  pictures or logos from other websites. A sponsor's logo needs the sponsor's OK.
+  pictures or logos from other websites. A partner's logo needs the partner's OK.
 
 ## Inbox
 
 Every officer shares one **Inbox**, with the newest items first. It holds two kinds of item:
 - messages from the **Contact** page form
-- applications from the **Sponsors** page form
+- partnership inquiries from the **Partners** page form
 
-The number on the Inbox button counts unread messages plus applications still marked **New**. If the
+The number on the Inbox button counts unread messages plus inquiries still marked **New**. If the
 webmaster has set up email, the officers on the alert list also get an email for each one.
 
 - **Open / Archived:** Open is what still needs attention. Archived holds archived messages, and
-  applications marked Accepted or Declined.
-- **Show:** filter to messages only, one message topic (Sponsorship, Membership, Events, Press,
-  Other), or sponsor applications only.
+  inquiries marked Accepted or Declined.
+- **Show:** filter to messages only, one message topic (Partnership, Membership, Events, Press,
+  Other), or partnership inquiries only. Messages sent under the old "Sponsorship" topic show as
+  Partnership.
 
 **Messages**
 1. Open a message to read it. That marks it read for everyone, and records who read it.
@@ -107,18 +108,18 @@ webmaster has set up email, the officers on the alert list also get an email for
    if you're leaving it for someone else.
 3. Click **Archive** once it's handled. **Move to Open** brings it back.
 
-**Sponsor applications**
-1. Open one to see the contact details, the sponsorship level they picked (Crimson $100+, Gold
-   $1,000+, Diamond $2,500+, non-monetary, or not sure yet, as in the sponsorship packet) and how
-   they'd like to help. Applications sent before Nov 2026 show a budget range marked "(old form)".
+**Partnership inquiries**
+1. Open one to see the contact details and how the company would like to partner: the five ways
+   in the 2026–27 partnership packet (host an event, collaborative events, career fairs,
+   recruitment, financial sponsorship) or something else. Inquiries sent before Dec 2026 can also
+   show a sponsorship level or budget range, and choices marked "(old form)".
 2. Reply by email, then set the status to **Contacted**.
 3. Use **Officer notes** for anything the next person should know. Notes are private.
 4. Mark it **Accepted** or **Declined** when it's decided. It moves to Archived.
-5. Owners can use **Export applications (CSV)** to download every application for a spreadsheet or
-   the treasurer.
+5. Owners can use the CSV export to download every inquiry for a spreadsheet or the treasurer.
 
-Only owners can export or delete messages and applications. Archived messages and declined
-applications are deleted automatically after two years, so archive messages once they're answered.
+Only owners can export or delete messages and inquiries. Archived messages and declined
+inquiries are deleted automatically after two years, so archive messages once they're answered.
 The site's Privacy page promises this. Delete exported CSVs once the treasurer is done with them.
 If someone asks to see or delete what they sent, an owner can find and delete it in the Inbox.
 

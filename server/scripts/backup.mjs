@@ -3,7 +3,7 @@
 // Usage: DATA_DIR=/data npm run backup
 //
 // Encryption (recommended): set BACKUP_PUBLIC_KEY to the public key from `npm run backup-keys`.
-// The database snapshot (posts, inbox, sponsor contacts, password hashes) is then written only
+// The database snapshot (posts, inbox, partner contacts, password hashes) is then written only
 // as ieee-sooners.sqlite.enc. Uploaded images are already public on the site, so they're copied
 // as they are. Restore with `npm run decrypt-backup -- <file.enc> <private-key.pem>`.
 //

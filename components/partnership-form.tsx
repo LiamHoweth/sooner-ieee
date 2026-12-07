@@ -6,50 +6,17 @@ import { useEffect, useRef, useState } from 'react';
 import { isEmail } from '@/components/contact-form';
 import { api, ApiError, apiConfigured } from '@/lib/api';
 import { chapter } from '@/lib/chapter-content';
+import { partnershipWays } from '@/lib/partnership-packet';
 import { sitePath } from '@/lib/site-path';
 
-// Levels and ways to help follow the chapter's sponsorship packet (2025-26). The
-// values must match LEVELS and INTERESTS in server/src/sponsors.ts.
-const LEVELS = [
-  {
-    value: 'crimson',
-    name: 'Crimson',
-    amount: '$100+',
-    benefits: 'Your organization’s name and link on our website, and a thank-you on our social media.',
-  },
-  {
-    value: 'gold',
-    name: 'Gold',
-    amount: '$1,000+',
-    benefits: 'Everything in Crimson, plus your logo on team shirts and event banners, and access to our student resume bank.',
-  },
-  {
-    value: 'diamond',
-    name: 'Diamond',
-    amount: '$2,500+',
-    benefits: 'Everything in Gold, plus premier logo placement on the website, shirts and banners, and priority for future collaborations.',
-  },
-  {
-    value: 'in-kind',
-    name: 'Non-monetary',
-    amount: 'Time, equipment or expertise',
-    benefits: 'Workshops, equipment, software or mentorship. We recognize it at the level that matches its estimated value.',
-  },
-  {
-    value: 'not-sure',
-    name: 'Not sure yet',
-    amount: '',
-    benefits: 'Tell us what you have in mind and the officers will walk you through the options.',
-  },
-];
-
-const INTERESTS = [
-  { value: 'workshop', label: 'Host a workshop or industry event', hint: 'A hands-on session, guest lecture or networking night.' },
-  { value: 'equipment', label: 'Provide equipment or resources', hint: 'Parts, tools or software licenses for projects and competitions.' },
-  { value: 'mentorship', label: 'Mentor students', hint: 'Career advice, internships or a visit to your site.' },
-  { value: 'recruiting', label: 'Recruit at our events', hint: 'Meet members at our events, competitions and workshops.' },
-  { value: 'conference', label: 'Support our conference team', hint: 'Help send our robotics team and competitors to the IEEE Region 5 Conference.' },
-  { value: 'other', label: 'Something else', hint: '' },
+// The choices are the five ways to partner from the chapter's 2026-27 partnership packet
+// (lib/partnership-packet.ts), which replaced the 2025-26 sponsorship packet and its levels,
+// plus "Something else". Each value is sent in `interests` and must be in INTERESTS in
+// server/src/sponsors.ts; the admin inbox labels them in components/admin/inbox-panel.tsx.
+// The API keeps its old names (/api/sponsor-applications) on purpose.
+const WAYS = [
+  ...partnershipWays.map((way) => ({ value: way.value, name:way.title, detail: way.description })),
+  { value: 'other', name: 'Something else', detail: 'Another idea, or not sure yet? Tell us about it in the message below.' },
 ];
 
 // Mirrors applicationSchema in server/src/sponsors.ts.
@@ -61,14 +28,24 @@ type Values = {
   email: string;
   phone: string;
   website: string;
-  budget: string;
+  interests: string[];
   timeline: string;
   message: string;
 };
 type Field = keyof Values;
+type TextField = Exclude<Field, 'interests'>;
 type Errors = Partial<Record<Field, string>>;
 
-const EMPTY: Values = { organization: '', contactName: '', email: '', phone: '', website: '', budget: '', timeline: '', message: '' };
+const EMPTY: Values = {
+  organization: '',
+  contactName: '',
+  email: '',
+  phone: '',
+  website: '',
+  interests: [],
+  timeline: '',
+  message: '',
+};
 // Form order, so the first problem gets focus.
 const FIELDS = Object.keys(EMPTY) as Field[];
 
@@ -108,7 +85,8 @@ function validate(values: Values): Errors {
   if (values.phone.trim().length > LIMITS.phone) errors.phone = `Keep this under ${LIMITS.phone} characters.`;
   if (website && !isWebsite(website)) errors.website = 'Enter a web address like acme.com.';
   else if (website.length > LIMITS.website) errors.website = `Keep this under ${LIMITS.website} characters.`;
-  if (!LEVELS.some((level) => level.value === values.budget)) errors.budget = 'Choose a sponsorship level.';
+  if (!values.interests.some((value) => WAYS.some((way) => way.value === value)))
+    errors.interests = 'Choose at least one way to partner.';
   if (values.timeline.trim().length > LIMITS.timeline) errors.timeline = `Keep this under ${LIMITS.timeline} characters.`;
   if (values.message.trim().length > LIMITS.message) errors.message = `Keep it under ${LIMITS.message} characters.`;
   return errors;
@@ -116,7 +94,7 @@ function validate(values: Values): Errors {
 
 type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string };
 
-export function SponsorApplicationForm() {
+export function PartnershipForm() {
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
@@ -129,13 +107,13 @@ export function SponsorApplicationForm() {
     if (status.kind === 'sent') doneRef.current?.focus();
   }, [status.kind]);
 
-  function update(field: Field, value: string) {
+  function update(field: TextField, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }));
     // Re-check as they type only once a field has been flagged, so errors clear without nagging.
     if (touched[field]) setErrors((previous) => ({ ...previous, [field]: validate({ ...values, [field]: value })[field] }));
   }
 
-  function blur(field: Field) {
+  function blur(field: TextField) {
     // Show the visitor the address that will be sent.
     const next = field === 'website' ? { ...values, website: normalizeWebsite(values.website) } : values;
     if (next.website !== values.website) setValues(next);
@@ -143,7 +121,18 @@ export function SponsorApplicationForm() {
     setErrors((previous) => ({ ...previous, [field]: validate(next)[field] }));
   }
 
+  function toggleWay(value: string, checked: boolean) {
+    // Kept in the order the choices are listed, so the inbox reads the same way.
+    const interests = WAYS.map((way) => way.value).filter((option) =>
+      option === value ? checked : values.interests.includes(option),
+    );
+    setValues((previous) => ({ ...previous, interests }));
+    // Like the text fields: only re-checked once flagged, so the error clears on the first tick.
+    if (touched.interests) setErrors((previous) => ({ ...previous, interests: validate({ ...values, interests }).interests }));
+  }
+
   function focusField(field: Field) {
+    // For the choices this is the first checkbox.
     formRef.current?.querySelector<HTMLElement>(`[name="${field}"]`)?.focus();
   }
 
@@ -169,8 +158,7 @@ export function SponsorApplicationForm() {
       email: values.email.trim(),
       phone: values.phone.trim(),
       website,
-      interests: form.getAll('interests').filter((value): value is string => typeof value === 'string'),
-      budget: values.budget,
+      interests: values.interests,
       timeline: values.timeline.trim(),
       message: values.message.trim(),
       fax: typeof fax === 'string' ? fax : '',
@@ -182,8 +170,9 @@ export function SponsorApplicationForm() {
     } catch (error) {
       const apiError = error instanceof ApiError ? error : null;
       const message = apiError?.message ?? 'Something went wrong.';
-      // A field-level problem from the server shows beside that field too.
-      const reported = apiError?.field ?? '';
+      // A field-level problem from the server shows beside that field too. Array
+      // problems come back as "interests.0", so only the first part counts.
+      const reported = apiError?.field?.split('.')[0] ?? '';
       const serverField = (FIELDS as string[]).includes(reported) ? (reported as Field) : undefined;
       if (serverField) {
         // Client checks passed, so this is the only error to show.
@@ -198,7 +187,7 @@ export function SponsorApplicationForm() {
     return (
       <div className="apply-done" ref={doneRef} tabIndex={-1}>
         <CheckCircle2 aria-hidden="true" />
-        <h3>Thank you. Your application is in.</h3>
+        <h3>Thank you. Your message is in.</h3>
         <p>
           The officers will reply by email, usually within a week. Questions in the meantime go to{' '}
           <a href={`mailto:${chapter.email}`}>{chapter.email}</a>.
@@ -211,7 +200,7 @@ export function SponsorApplicationForm() {
     return (
       <div className="empty-panel">
         <div>
-          <h3>Applications open soon.</h3>
+          <h3>Partnership inquiries open here soon.</h3>
           <p>
             Until then, email <a href={`mailto:${chapter.email}`}>{chapter.email}</a> and the officers will follow up.
           </p>
@@ -228,7 +217,7 @@ export function SponsorApplicationForm() {
     </span>
   );
   // Props shared by every text field.
-  const textField = (field: Exclude<Field, 'budget'>) => ({
+  const textField = (field: TextField) => ({
     name: field,
     maxLength: LIMITS[field],
     value: values[field],
@@ -280,43 +269,23 @@ export function SponsorApplicationForm() {
         </label>
       </div>
 
-      {/* Sent as `budget`, the API's name for the sponsorship level. */}
-      <fieldset className="apply-levels" aria-describedby={describedBy('budget')} data-invalid={errors.budget ? '' : undefined}>
-        <legend>Sponsorship level</legend>
-        {fieldMessage('budget')}
-        {LEVELS.map((level) => (
-          <label key={level.value}>
-            <input
-              type="radio"
-              name="budget"
-              value={level.value}
-              required
-              checked={values.budget === level.value}
-              onChange={(event) => {
-                setValues((previous) => ({ ...previous, budget: event.target.value }));
-                setErrors((previous) => ({ ...previous, budget: undefined }));
-              }}
-            />
-            <span className="apply-level-name">
-              {level.name}
-              {level.amount && <span className="apply-level-amount">{level.amount}</span>}
-            </span>
-            <span className="apply-level-benefits">{level.benefits}</span>
-          </label>
-        ))}
-      </fieldset>
-
-      <fieldset className="apply-interests">
+      {/* Required: at least one. No `required` on the boxes, which would announce each one as required. */}
+      <fieldset className="apply-ways" aria-describedby={describedBy('interests')} data-invalid={errors.interests ? '' : undefined}>
         <legend>
-          How would you like to get involved? <small>(optional, pick any)</small>
+          How would you like to partner? <small>(choose one or more)</small>
         </legend>
-        {INTERESTS.map((interest) => (
-          <label key={interest.value}>
-            <input type="checkbox" name="interests" value={interest.value} />
-            <span>
-              {interest.label}
-              {interest.hint && <small className="apply-interest-hint">{interest.hint}</small>}
-            </span>
+        {fieldMessage('interests')}
+        {WAYS.map((way) => (
+          <label key={way.value}>
+            <input
+              type="checkbox"
+              name="interests"
+              value={way.value}
+              checked={values.interests.includes(way.value)}
+              onChange={(event) => toggleWay(way.value, event.target.checked)}
+            />
+            <span className="apply-way-name">{way.name}</span>
+            <span className="apply-way-detail">{way.detail}</span>
           </label>
         ))}
       </fieldset>
@@ -345,15 +314,15 @@ export function SponsorApplicationForm() {
       <div className="apply-actions">
         <button className="button button-crimson" type="submit" disabled={status.kind === 'sending'}>
           <Send aria-hidden="true" />
-          {status.kind === 'sending' ? 'Sending…' : 'Send application'}
+          {status.kind === 'sending' ? 'Sending…' : 'Send'}
         </button>
         <p aria-live="polite" className={status.kind === 'error' ? 'apply-error' : 'apply-note'}>
           {status.kind === 'error' ? (
             status.message
           ) : (
             <>
-              We only use your details to arrange sponsorship, with our treasurer and the OU Foundation if you give.
-              Declined applications are deleted after two years. <a href={sitePath('/privacy#privacy')}>Privacy</a>
+              We only use your details to arrange a partnership, with our treasurer and the OU Foundation if you give.
+              Declined inquiries are deleted after two years. <a href={sitePath('/privacy#privacy')}>Privacy</a>
             </>
           )}
         </p>

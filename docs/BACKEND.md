@@ -5,7 +5,7 @@ The site has two halves on two hosts:
 - **Website:** static files on Cloudflare (`ieee-sooners-web`, at https://ieeesooners.org). See
   **Website on Cloudflare** below.
 - **API:** a small Node service in `server/`, hosted on Railway. Everything officers change while the
-  site is running goes through it: news posts, images, admin accounts, sponsor applications and
+  site is running goes through it: news posts, images, admin accounts, partnership inquiries and
   contact messages.
 
 Railway no longer hosts the website (its `ieee-sooners-web` service was removed on 2026-12-03).
@@ -31,7 +31,7 @@ and stores scrypt-hashed passwords.
 | Health | `GET /api/health` | anyone (Railway health check) |
 | News posts | `GET /api/posts`, `GET /api/posts/:slug` | anyone, published posts only (the list leaves out expired posts) |
 | Images | `GET /uploads/:file` | anyone |
-| Sponsor form | `POST /api/sponsor-applications` | anyone (rate-limited, spam trap) |
+| Partnership form | `POST /api/sponsor-applications` (the old name, kept so saved data and links still work) | anyone (rate-limited, spam trap) |
 | Contact form | `POST /api/messages` | anyone (rate-limited, spam trap) |
 | Invite links | `POST /api/invites/lookup`, `POST /api/invites/accept` | anyone holding a valid invite token |
 | Sign in | `POST /api/auth/login`, `/logout`, `/forgot`, `/reset`, `GET/PATCH /api/auth/me`, `POST /api/auth/password` | admins |
@@ -51,7 +51,7 @@ visitors to `/news`. The API paths stay `/api/posts`.
 | `name` | required, 1–120 characters |
 | `email` | required, valid email (stored lowercase) |
 | `organization` | optional, up to 160 characters |
-| `topic` | one of `Sponsorship`, `Membership`, `Events`, `Press`, `Other` |
+| `topic` | one of `Partnership`, `Membership`, `Events`, `Press`, `Other` (`Sponsorship`, from older pages, is saved as `Partnership`) |
 | `message` | required, 10–5000 characters |
 | `website` | honeypot. Leave it empty; real visitors never see it |
 
@@ -68,7 +68,7 @@ Admin routes (any signed-in officer):
   Archiving also marks the message read.
 - `DELETE /api/admin/messages/:id` is **owner-only**.
 - `GET /api/admin/inbox/counts` returns `{ messages, applications }`: unread open messages, and
-  sponsor applications still marked `new`. These feed the nav badge.
+  partnership inquiries still marked `new`. These feed the nav badge.
 
 ### Invite links for officer accounts
 
@@ -131,10 +131,10 @@ Security notes (audited 2026-12-03; regression tests in `server/test/security.te
 - **Request size:** JSON bodies are capped (16 KB on most routes); too-large requests get `413`.
 - **Form alerts:** at most 30 alert emails an hour, so a flood of form spam can't use up the mail
   quota that resets and invites need. Everything is still saved to the inbox.
-- **Owner-only data:** account management, invites, exports (JSON and the sponsor CSV), backups,
+- **Owner-only data:** account management, invites, exports (JSON and the partnership-inquiry CSV), backups,
   and deleting inbox items.
 - **Account safety:** the last owner can never be removed or demoted (checked in one transaction).
-- **Retention:** contact messages archived, and sponsor applications declined, more than
+- **Retention:** contact messages archived, and partnership inquiries declined, more than
   `RETENTION_MONTHS` (default 24) ago are deleted by the hourly housekeeping job.
 
 ## Environment variables
@@ -158,7 +158,7 @@ Set these in Railway → service → **Variables**. Never commit real values.
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.gmail.com`, `465` | Optional email over SMTP instead. **Railway blocks SMTP on the Hobby plan** (Pro and up only). |
 | `SMTP_USER`, `SMTP_PASS` | chapter Gmail and its **App Password** | Turn on 2-Step Verification for the Gmail account, then create an App Password. |
 | `SMTP_FROM` | `IEEE Sooners <ieee.sooner@gmail.com>` | |
-| `NOTIFY_EMAILS` | `ieee@ou.edu` | Who gets sponsor-application and contact-message alerts, comma-separated. Blank means `ieee@ou.edu`. |
+| `NOTIFY_EMAILS` | `ieee@ou.edu` | Who gets partnership-inquiry and contact-message alerts, comma-separated. Blank means `ieee@ou.edu`. |
 | `TRUST_PROXY` | (unset) | Leave unset on Railway (detected automatically). `true` trusts `X-Real-IP`/`X-Forwarded-For` elsewhere; `false` never does. |
 | `RETENTION_MONTHS` | `24` | Archived messages and declined applications older than this are deleted. `0` keeps everything. |
 | `BACKUP_PUBLIC_KEY` | `-----BEGIN PUBLIC KEY-----…` | Optional. Makes `npm run backup` write the database encrypted (see **Backups**). Public key only; never put the private key on Railway. |
@@ -169,7 +169,7 @@ Set these in Railway → service → **Variables**. Never commit real values.
 so nothing is emailed: no form alerts, no invite emails, no password-reset links. Follow the steps
 below to turn it on.
 
-Once it's on, every sponsor application and contact message emails `NOTIFY_EMAILS` (default
+Once it's on, every partnership inquiry and contact message emails `NOTIFY_EMAILS` (default
 `ieee@ou.edu`), with Reply-To set to the sender, so officers can answer straight from the inbox. The
 same channel sends invite links and password resets. Reset links go to the email on the officer's
 admin account, which can be any address (an `@ou.edu` address works). Microsoft-hosted inboxes such
@@ -205,7 +205,7 @@ Gmail, so it moves with that account when the webmaster changes. If you edit the
 use **Deploy → Manage deployments → Edit → New version** so the URL stays the same.
 
 Without email the site works the same, except:
-- sponsor and contact alerts aren't emailed (they still appear in the Inbox)
+- partnership and contact alerts aren't emailed (they still appear in the Inbox)
 - invite links have to be copied by hand
 - "Forgot password" tells people to ask an owner, who sets a new password for them under **Admins**
 

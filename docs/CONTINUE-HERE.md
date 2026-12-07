@@ -25,8 +25,8 @@ The Railway website service and GitHub Pages are both gone (removed 2026-12-03).
    is Hobby, so there are no scheduled volume backups.
 4. **Update shared links** that still point at the old github.io or Railway website addresses.
 5. **Confirm with the chapter** (tracked in [UNKNOWNS.md](UNKNOWNS.md)): that everyone pictured is
-   OK being on the site, each officer's OK to show their name and portrait, and whether to replace
-   "More than 50 members" on Sponsors with the packet's 96 active members (as of 12/1/2025).
+   OK being on the site, and each officer's OK to show their name and portrait. (The old "More than 50
+   members" line is gone: the Partners page uses the 2026–27 packet's figures.)
 6. **Optional:** add one recap photo per past event in the Events archive. Each 2026-27 event folder
    in Drive has candidates, which would help award applications.
 
@@ -38,7 +38,7 @@ and brightness, all metadata including GPS stripped). The only stock photo left 
 lightning image behind the Region 5 band, with its footer credit. Crop rules are in `DESIGN.md` §4.
 
 Club-only rule (2026-11-27): no photos of company representatives, company talks or company
-branding, since those companies never agreed to be shown and may not be sponsors now.
+branding, since those companies never agreed to be shown and may not be partners now.
 
 | Slot | Photo (`assets/photos/chapter/`) | Drive event folder · original file |
 |---|---|---|
@@ -53,8 +53,8 @@ branding, since those companies never agreed to be shown and may not be sponsors
 | Projects hero | antenna-group-2026 | 2026-27 / 11/11 Antenna Building · IMG_5650.jpg |
 | Projects "Build & compete" | antenna-drill-2026 | 2026-27 / 11/11 Antenna Building · 20261111_185832.jpg |
 | Projects "Learn & connect" | study-night-2026 | 2026-27 / 10/1 Study Night / Pics · 20261001_193210.jpg (crop 0,0.4,1,0.5625) |
-| Sponsors hero | sound-workshop-room-2026 | 2026-27 / 10/14 Build Your Own Sound / Pics · IMG_8568.JPG (crop 0.04,0.2,0.8,0.8) |
-| Sponsors "Ways to partner" tile | board-game-night-2026 | 2026-27 / 9/3 Board Game Night / Pics · 20260903_192816.jpg (crop 0,0.38,1,0.5625) |
+| Partners hero | sound-workshop-room-2026 | 2026-27 / 10/14 Build Your Own Sound / Pics · IMG_8568.JPG (crop 0.04,0.2,0.8,0.8) |
+| Partners "Ways to partner" tile | board-game-night-2026 | 2026-27 / 9/3 Board Game Night / Pics · 20260903_192816.jpg (crop 0,0.38,1,0.5625) |
 | News hero | gbm-officers-presenting-2026 | 2026-27 / 9/8 IEEE GBM: Getting Involved · 20260908_185855.jpg |
 | Contact hero | microwave-night-2026 | 2026-27 / 10/15 Stuff in a Microwave · DSC00271.ARW |
 

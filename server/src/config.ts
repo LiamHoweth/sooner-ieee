@@ -19,7 +19,7 @@ export type Config = {
   mailRelay: { url: string; secret: string } | null;
   notifyEmails: string[];
   trustProxy: boolean;
-  /** Archived contact messages and declined sponsor applications are deleted after this many months (0 = keep). */
+  /** Archived contact messages and declined partnership inquiries are deleted after this many months (0 = keep). */
   retentionMonths: number;
 };
 
@@ -79,7 +79,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     bootstrapOwner: owner,
     smtp,
     mailRelay,
-    // Sponsor-application and contact-message alerts go to the chapter inbox unless overridden.
+    // Partnership-inquiry and contact-message alerts go to the chapter inbox unless overridden.
     notifyEmails: list(env.NOTIFY_EMAILS || CHAPTER_EMAIL),
     // Only trust forwarding headers behind a known proxy. Railway sets RAILWAY_ENVIRONMENT_ID (and
     // friends) and documents X-Real-IP as the client address. Anywhere else the headers can be

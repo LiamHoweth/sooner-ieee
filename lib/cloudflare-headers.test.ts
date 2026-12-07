@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { headersFile } from '../scripts/cloudflare-headers.mjs';
+import { partnershipPacket } from './partnership-packet';
+import { headersFile, PACKET_PATH } from '../scripts/cloudflare-headers.mjs';
 
 const API = 'https://api.ieeesooners.org';
 
-/** Splits a _headers file into { pattern: { header: value } }. */
+/** Splits a _headers file into { pattern: { header: value } }. A `! Name` (detach) line maps to '!'. */
 function parseHeaders(text: string) {
   const rules: Record<string, Record<string, string>> = {};
   let current: Record<string, string> | undefined;
@@ -14,6 +15,11 @@ function parseHeaders(text: string) {
     if (line.trim() === '') continue;
     if (!/^\s/.test(line)) {
       current = rules[line] = {};
+      continue;
+    }
+    const detach = /^\s+! (\S+)$/.exec(line);
+    if (detach) {
+      current![detach[1]] = '!';
       continue;
     }
     const sep = line.indexOf(':');
@@ -94,14 +100,19 @@ describe('Cloudflare _headers file', () => {
     expect(rules['/_next/static/*']).toEqual({ 'Cache-Control': 'public, max-age=31536000, immutable' });
   });
 
+  it('lets the partnership packet open in built-in PDF viewers', () => {
+    expect(PACKET_PATH).toBe(partnershipPacket.href);
+    expect(parseHeaders(headersFile(API))[PACKET_PATH]).toEqual({ 'Content-Security-Policy': '!' });
+  });
+
   it('is valid _headers syntax within the line limit', () => {
     const lines = headersFile(API).split('\n');
     for (const line of lines) {
       if (line.trim() === '') continue;
-      expect(line, line).toMatch(/^(\/\S*|\s+[A-Za-z0-9-]+: \S.*)$/);
+      expect(line, line).toMatch(/^(\/\S*|\s+[A-Za-z0-9-]+: \S.*|\s+! [A-Za-z0-9-]+)$/);
       expect(line.length).toBeLessThanOrEqual(2000);
     }
-    expect(Object.keys(parseHeaders(headersFile(API)))).toEqual(['/*', '/_next/static/*']);
+    expect(Object.keys(parseHeaders(headersFile(API)))).toEqual(['/*', '/_next/static/*', PACKET_PATH]);
   });
 
   it('rejects an invalid origin', () => {

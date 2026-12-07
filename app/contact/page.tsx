@@ -46,7 +46,7 @@ export default function ContactPage() {
             <p className="lead-copy">Got a question, an idea, or just want to say hi? Drop us a note.</p>
             <p>
               Messages go to the student officers. Representing a company? Use the{' '}
-              <a href={sitePath('/sponsors#apply')}>sponsor application</a>.
+              <a href={sitePath('/partners#apply')}>partnership form</a>.
             </p>
             <p>
               Prefer your own inbox? Write to <a href={`mailto:${chapter.email}`}>{chapter.email}</a>.

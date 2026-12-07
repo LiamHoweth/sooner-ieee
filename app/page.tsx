@@ -2,10 +2,11 @@ import { ArrowRight, ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
 
 import { EventList } from '@/components/event-list';
 import { LogoCoin } from '@/components/logo-coin';
+import { PartnerStrip } from '@/components/partner-strip';
 import { LatestPosts } from '@/components/post-feed';
 import { RegionResults } from '@/components/region-results';
 import { getChapterEventFeed } from '@/lib/calendar';
-import { achievements, chapter, programs, socialLinks } from '@/lib/chapter-content';
+import { achievements, chapter, partners, programs, socialLinks } from '@/lib/chapter-content';
 import { chapterPhotos } from '@/lib/photos';
 import { sitePath } from '@/lib/site-path';
 
@@ -230,6 +231,21 @@ export default async function Home() {
           three competitions.
         </p>
       </RegionResults>
+
+      {partners.length > 0 && (
+        <section className="partners-band" aria-labelledby="home-partners-title">
+          <div className="site-container partners-band-head" data-reveal>
+            <h2 className="partners-band-title" id="home-partners-title">
+              Our partners
+            </h2>
+            <a className="text-link partners-band-link" href={sitePath('/partners')}>
+              Partner with us
+              <ArrowRight aria-hidden="true" />
+            </a>
+          </div>
+          <PartnerStrip partners={partners} />
+        </section>
+      )}
 
       <section className="join-section" aria-labelledby="home-join-title">
         <img
