@@ -58,12 +58,12 @@ describe('mail relay', () => {
     answer = { status: 200, body: JSON.stringify({ ok: true }) };
     const mailer = createMailer(relayConfig());
     assert.equal(mailer.enabled, true);
-    const ok = await mailer.send(['ieee@ou.edu'], 'New sponsor application: Acme', 'Body text', { replyTo: 'pat@example.com' });
+    const ok = await mailer.send(['ieee@ou.edu'], 'New partnership inquiry: Acme', 'Body text', { replyTo: 'pat@example.com' });
     assert.equal(ok, true);
     assert.deepEqual(received[0], {
       secret: SECRET,
       to: ['ieee@ou.edu'],
-      subject: 'New sponsor application: Acme',
+      subject: 'New partnership inquiry: Acme',
       text: 'Body text',
       replyTo: 'pat@example.com',
     });

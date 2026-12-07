@@ -1,0 +1,3 @@
+# Cloudflare (Workers static assets) applies these before serving files. Sponsors became Partners in Dec 2026.
+/sponsors /partners 301
+/sponsors.html /partners 301

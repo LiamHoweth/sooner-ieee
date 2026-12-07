@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { ArrowRight } from 'lucide-react';
 
-import { NewsRedirect } from '@/components/news-redirect';
+import { ClientRedirect } from '@/components/client-redirect';
 import { sitePath } from '@/lib/site-path';
 
 export const dynamic = 'force-static';
@@ -18,8 +18,8 @@ export default function PostsPage() {
 
   return (
     <main id="main-content" className="not-found">
-      <NewsRedirect href={news} />
-      <div className="site-container">
+      <ClientRedirect href={news} />
+      <div className="site-container section-pad">
         <div className="not-found-copy">
           <h1>News has moved</h1>
           <p>Posts from the officers now live on the News page.</p>

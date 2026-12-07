@@ -24,10 +24,11 @@ assistants. The commit history tells the story:
 | Nov 27, 2026 | Shipped the work below: the API first (so the new sponsor form never met the old API), then the website. Created the `ieee-sooners-web` Railway service and moved the API's links to it; GitHub Pages stays on until it's turned off. |
 | Late Nov 2026 | Added the 2026–27 officers to the About page as photoshoot portraits (a still row on wide screens, a gliding strip on phones), recropped the About group photo, and made a click flip the coin to its blue side (and back). Rebuilt the sponsor application around the sponsorship packet's levels (form, API and admin inbox), replaced photos of company talks with club-only events, and fixed small phone issues (tap sizes, tiny text). |
 | Dec 3, 2026 | Shipped the fixes from the December security audit. Moved the website to Cloudflare at https://ieeesooners.org, replacing the Railway website service and the older WordPress page on that domain. Removed the GitHub Pages deploy workflow. The API stays on Railway. |
+| Dec 6, 2026 | Renamed Sponsors to **Partners** (`/partners`; old `/sponsors` links redirect), at the president's request: the chapter wants partnerships, not only sponsorships. Rebuilt the page, form, API choices and admin labels around the 2026–27 partnership packet (five ways to partner, no levels), hosted the packet PDF on the site, and added the current partners' logos (Texas Instruments, NVIDIA, Chevron) to the Partners page and a strip on the home page. |
 
 Two ideas shaped everything:
 
-- **Facts only.** Nothing on the site is invented: no made-up members, quotes, sponsors or numbers.
+- **Facts only.** Nothing on the site is invented: no made-up members, quotes, partners or numbers.
   If something couldn't be confirmed, it was left off and listed in
   [docs/UNKNOWNS.md](docs/UNKNOWNS.md).
 - **It should outlive one student.** Everything is written down so the next webmaster (you) can pick
@@ -38,10 +39,11 @@ Two ideas shaped everything:
 | What | Where it lives | In plain words |
 |---|---|---|
 | The website | `app/` (pages), `components/` (building blocks), `lib/` (data and helpers) | The pages people see. Built with Vinext, a Next.js-style React framework, into plain files. Served by Cloudflare at https://ieeesooners.org (config in `deploy/cloudflare/`). |
-| The API | `server/` → Railway | A small server that stores what officers change while the site is live: news posts, uploaded images, officer accounts, sponsor applications and contact messages. |
-| Email alerts and password resets | A Google Apps Script under the chapter Gmail (code in `server/scripts/mail-relay.gs`) | **Not set up yet** (Dec 2026). Once it is, every sponsor application and contact message emails `ieee@ou.edu`, and "Forgot password" emails reset links. Railway's Hobby plan blocks normal email (SMTP), so the API hands each email to this script. Setup: [docs/BACKEND.md → Email](docs/BACKEND.md#email). |
+| The API | `server/` → Railway | A small server that stores what officers change while the site is live: news posts, uploaded images, officer accounts, partnership inquiries and contact messages. |
+| Email alerts and password resets | A Google Apps Script under the chapter Gmail (code in `server/scripts/mail-relay.gs`) | **Not set up yet** (Dec 2026). Once it is, every partnership inquiry and contact message emails `ieee@ou.edu`, and "Forgot password" emails reset links. Railway's Hobby plan blocks normal email (SMTP), so the API hands each email to this script. Setup: [docs/BACKEND.md → Email](docs/BACKEND.md#email). |
 | Events | The chapter's public Google Calendar (`ieee.sooner@gmail.com`) | Pulled in when the site is built and embedded on the Events page. Add events in Google Calendar, not in the code. |
-| Officers, sponsors, links | `lib/chapter-content.ts` | Plain lists you edit by hand. Officer portraits are in `assets/photos/officers/`. |
+| Officers, partners, links | `lib/chapter-content.ts` | Plain lists you edit by hand. Officer portraits are in `assets/photos/officers/`, partner logos in `assets/partners/`. |
+| Partnership packet | `public/ieee-sooners-partnership-packet-2026-27.pdf`, with its facts in `lib/partnership-packet.ts` | The PDF the Partners page links to, and the numbers and "ways to partner" the page and form use. |
 | Chapter photos | `assets/photos/chapter/`, listed in `lib/photos.ts` | Web copies of event photos from the officers' Drive. |
 | Logos | `assets/brand/svg/` (official files) | Everything else in `assets/brand/` is generated from these by `scripts/cut-coin.mjs`. |
 | Design rules | [DESIGN.md](DESIGN.md) | Colours, fonts, layouts, photo and crop rules. |
@@ -58,7 +60,7 @@ through transferring them. Do it together with the outgoing webmaster if you can
 
 Follow [README → Run it on your computer](README.md#run-it-on-your-computer). In short: install
 Node 22.13 or newer, run `npm install`, then `npm run dev -- --port 4317` and open
-http://localhost:4317. Without the API running, the News, Contact, sponsor form and admin pages show
+http://localhost:4317. Without the API running, the News, Contact, partnership form and admin pages show
 a friendly "not connected" message. That's expected.
 
 To try those pages too, run the API next to the site: `cd server && npm install && npm run dev`
@@ -121,17 +123,26 @@ original phone or camera photo. Then add it to `lib/photos.ts` with alt text tha
 and month. Prefer recent events with full rooms, and make sure the people pictured are OK with it.
 
 Keep the photos **club-only**: no company talks, company representatives or company logos. Those
-companies never agreed to appear on the site and may not be sponsors anymore. Sponsors are shown
-only in the "Current partners" list on the Sponsors page, after they've agreed.
+companies never agreed to appear in photos and may not be partners anymore. Partners appear only
+as logos (the Partners page and the home-page strip), after the chapter confirms them.
 
-### Sponsorship levels
+### Partners and the partnership packet
 
-The Sponsors page and the application form follow the chapter's sponsorship packet: Crimson
-$100+, Gold $1,000+, Diamond $2,500+, and non-monetary support recognized at matching value. If
-the packet changes, update the levels in three places that must match:
-`components/sponsor-application-form.tsx` (form), `server/src/sponsors.ts` (what the API accepts)
-and `components/admin/inbox-panel.tsx` (labels in the officer inbox), plus the steps text in
-`app/sponsors/page.tsx`. Keep old values accepted in the API so older applications still display.
+The Partners page, the partnership form and the home-page logo strip follow the chapter's
+**2026–27 partnership packet**, which replaced the 2025–26 sponsorship packet and its Crimson, Gold
+and Diamond levels. Financial support is one of five ways to partner, not the headline.
+
+- **Adding or removing a partner:** edit `partners` in `lib/chapter-content.ts` and put the logo in
+  `assets/partners/` (an official SVG, unaltered). The logo wall and the strip size and lay themselves
+  out from the list: the strip sits still while every logo fits and glides once they don't.
+- **A new packet each year:** replace the PDF in `public/` (keep the file name in
+  `lib/partnership-packet.ts` in step), then update the facts and the five ways in
+  `lib/partnership-packet.ts`. If the ways change, three places must match: `lib/partnership-packet.ts`
+  (what the page and form show), `server/src/sponsors.ts` (what the API accepts) and
+  `components/admin/inbox-panel.tsx` (labels in the officer inbox). Keep old values accepted in the API
+  so older inquiries still display. Ship the API first.
+- The API and database still say "sponsor" internally (`/api/sponsor-applications`, the
+  `sponsor_applications` table). That's on purpose: renaming them would break saved data for no visible gain.
 
 ### 7. Open questions and unfinished work
 
@@ -158,7 +169,7 @@ similar), tell it: *"Read FOR-FUTURE-WEBMASTER.md first and follow its agent sec
 
 ### Hard rules
 
-- **Facts only.** Never invent members, officers, sponsors, quotes, numbers or events. If something
+- **Facts only.** Never invent members, officers, partners, quotes, numbers or events. If something
   is unknown, leave it off and add it to `docs/UNKNOWNS.md`.
 - **Never identify people by their faces,** and never match photos to names by comparing faces, even
   with reference photos. The human webmaster matches names to photos. Make it easy for them (for
@@ -171,10 +182,11 @@ similar), tell it: *"Read FOR-FUTURE-WEBMASTER.md first and follow its agent sec
   into a folder outside the repo.
 - **Club-only photos:** no company talks, company representatives or company branding in site
   photos.
-- **Sponsorship levels live in three files that must match** (form, API, admin inbox); see
-  "Sponsorship levels" above.
+- **The ways to partner live in three files that must match** (`lib/partnership-packet.ts`, the API,
+  the admin inbox); see "Partners and the partnership packet" above.
 - **Ask before publishing personal details** (personal emails, hometowns, class years) and before
-  adding sponsors or sponsor logos.
+  adding partners or partner logos. Partner logos are official files shown unaltered, in full colour,
+  on white or fog grounds.
 - **Keep LF line endings.** `.gitattributes` enforces them.
   When you convert line endings yourself, touch **text files only** (filter by extension, e.g.
   `git diff --name-only -- '*.ts' '*.tsx' '*.css' '*.md' '*.json'`). Running `sed` over an image

@@ -5,7 +5,7 @@ import { sitePath } from '@/lib/site-path';
 afterEach(() => vi.unstubAllEnvs());
 
 describe('site navigation paths', () => {
-  it.each(['/', '/news', '/events', '/projects', '/about', '/sponsors', '/contact', '/about#mission', '/contact?topic=Sponsorship'])(
+  it.each(['/', '/news', '/events', '/projects', '/about', '/partners', '/contact', '/about#mission', '/contact?topic=Partnership'])(
     'keeps %s at the root on Sites and local previews',
     (pathname) => {
       vi.stubEnv('NEXT_PUBLIC_SITE_BASE_PATH', '');
@@ -19,7 +19,7 @@ describe('site navigation paths', () => {
     ['/events', '/sooner-ieee/events.html'],
     ['/projects', '/sooner-ieee/projects.html'],
     ['/about', '/sooner-ieee/about.html'],
-    ['/sponsors', '/sooner-ieee/sponsors.html'],
+    ['/partners', '/sooner-ieee/partners.html'],
     ['/contact', '/sooner-ieee/contact.html'],
   ])('resolves %s below a base path', (pathname, expected) => {
     vi.stubEnv('NEXT_PUBLIC_SITE_BASE_PATH', '/sooner-ieee');
@@ -29,7 +29,7 @@ describe('site navigation paths', () => {
   it.each([
     ['/about#mission', '/sooner-ieee/about.html#mission'],
     ['/events#chapter-calendar', '/sooner-ieee/events.html#chapter-calendar'],
-    ['/contact?topic=Sponsorship', '/sooner-ieee/contact.html?topic=Sponsorship'],
+    ['/contact?topic=Partnership', '/sooner-ieee/contact.html?topic=Partnership'],
     ['/post?slug=a%23b', '/sooner-ieee/post.html?slug=a%23b'],
     ['/news?category=Project#grid', '/sooner-ieee/news.html?category=Project#grid'],
     ['/#news', '/sooner-ieee/#news'],

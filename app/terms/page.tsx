@@ -7,10 +7,10 @@ export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
   title: 'Terms of use',
-  description: 'The terms for using the IEEE Sooners website and its contact and sponsor forms.',
+  description: 'The terms for using the IEEE Sooners website and its contact and partnership forms.',
 };
 
-const UPDATED = 'December 3, 2026';
+const UPDATED = 'December 6, 2026';
 
 export default function TermsPage() {
   const email = <a href={`mailto:${chapter.email}`}>{chapter.email}</a>;
@@ -56,12 +56,12 @@ export default function TermsPage() {
           </h2>
           <div className="rich-text">
             <p>
-              Use the contact and sponsor forms for real questions and offers. Don’t send spam, anything unlawful or
+              Use the contact and partnership forms for real questions and offers. Don’t send spam, anything unlawful or
               harassing, or other people’s personal information. We may ignore or delete messages that break these
               rules, and the forms limit how often they can be used.
             </p>
             <p>
-              Sending a sponsor application doesn’t create an agreement. Sponsorship terms are agreed by email with
+              Sending a partnership inquiry doesn’t create an agreement. Partnership terms are agreed by email with
               the officers, and gifts are made through the OU Foundation.
             </p>
           </div>

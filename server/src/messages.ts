@@ -2,14 +2,22 @@ import { z } from 'zod';
 
 import { type Db, now } from './db.js';
 
-// The public Contact form posts exactly this shape. Keep the topics in sync with app/contact.
-export const TOPICS = ['Sponsorship', 'Membership', 'Events', 'Press', 'Other'] as const;
+// The public Contact form posts exactly this shape. Keep the topics in sync with
+// components/contact-form.tsx and components/admin/types.ts.
+export const TOPICS = ['Partnership', 'Membership', 'Events', 'Press', 'Other'] as const;
+type Topic = (typeof TOPICS)[number];
+// "Sponsorship" became "Partnership" with the 2026-27 partnership packet. A cached copy of the
+// old form may still send it, so it is accepted and saved under the new name; migration 5 in
+// db.ts renamed the rows stored before.
+const LEGACY_TOPICS = ['Sponsorship'] as const;
 
 export const messageSchema = z.object({
   name: z.string().trim().min(1, 'Add your name').max(120, 'Keep your name under 120 characters'),
   email: z.string().trim().toLowerCase().email('Use a valid email').max(200),
   organization: z.string().trim().max(160, 'Keep the organization under 160 characters').default(''),
-  topic: z.enum(TOPICS, 'Choose a topic'),
+  topic: z
+    .enum([...TOPICS, ...LEGACY_TOPICS], 'Choose a topic')
+    .transform((topic): Topic => (topic === 'Sponsorship' ? 'Partnership' : topic)),
   message: z.string().trim().min(10, 'Write a little more (10 characters or more)').max(5000, 'Keep the message under 5,000 characters'),
   // Honeypot. The route checks it before validation; this only keeps it from failing the schema.
   website: z.string().max(2000).optional(),
@@ -29,7 +37,7 @@ type MessageRow = {
   name: string;
   email: string;
   organization: string;
-  topic: (typeof TOPICS)[number];
+  topic: Topic;
   message: string;
   read_at: string | null;
   read_by_name: string | null;

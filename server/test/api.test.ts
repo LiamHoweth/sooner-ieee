@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, before, describe, it } from 'node:test';
 
 import { createApp } from '../src/app.js';
 import { bootstrapOwner, hashPassword } from '../src/auth.js';
 import { loadConfig } from '../src/config.js';
-import { type Db, openDatabase } from '../src/db.js';
+import { type Db, migrate, openDatabase } from '../src/db.js';
 import { createMailer } from '../src/mail.js';
+import { applicationSchema, INTERESTS } from '../src/sponsors.js';
 
 const SITE = 'http://localhost:4317';
 const PNG = Buffer.from(
@@ -210,42 +212,86 @@ describe('posts', () => {
   });
 });
 
-describe('sponsor applications', () => {
-  it('stores public applications for admins', async () => {
+// The partnership form still posts to the old /api/sponsor-applications route.
+describe('partnership inquiries', () => {
+  // Each connection may send 5 inquiries an hour, so the newer tests use their own addresses.
+  const ip = (n: number) => ({ 'X-Forwarded-For': `192.0.2.${n}` });
+  const base = { organization: 'Acme', contactName: 'Pat Engineer', email: 'pat@example.com' };
+
+  it('stores public inquiries for admins', async () => {
     const res = await call('POST', '/api/sponsor-applications', {
       organization: '=HYPERLINK("x")',
       contactName: 'Pat Engineer',
       email: 'pat@example.com',
-      interests: ['workshop', 'conference'],
-      budget: 'gold',
+      interests: ['host-event', 'financial'],
       message: 'We would love to host a workshop.',
     });
     assert.equal(res.status, 201, JSON.stringify(res.data));
     const list = await call('GET', '/api/admin/sponsor-applications', undefined, ownerToken);
     assert.equal(list.data.applications.length, 1);
-    assert.equal(list.data.applications[0].budget, 'gold');
-    assert.deepEqual(list.data.applications[0].interests, ['workshop', 'conference']);
+    assert.equal(list.data.applications[0].budget, '');
+    assert.deepEqual(list.data.applications[0].interests, ['host-event', 'financial']);
     const csv = await call('GET', '/api/admin/sponsor-applications.csv', undefined, ownerToken);
     assert.match(csv.data, /"'=HYPERLINK/);
+    assert.match(csv.headers.get('content-disposition') ?? '', /filename="partnership-inquiries-\d{4}-\d{2}-\d{2}\.csv"/);
   });
 
-  it('still accepts the old form choices and rejects unknown ones', async () => {
-    const legacy = await call('POST', '/api/sponsor-applications', {
-      organization: 'Legacy Co',
-      contactName: 'Old Form',
-      email: 'old@example.com',
-      interests: ['speaker', 'projects'],
-      budget: '1000-5000',
-    });
-    assert.equal(legacy.status, 201, JSON.stringify(legacy.data));
-    const unknown = await call('POST', '/api/sponsor-applications', {
-      organization: 'X Co',
-      contactName: 'Y',
-      email: 'y@example.com',
-      budget: 'platinum',
-    });
-    assert.equal(unknown.status, 400);
-    await call('DELETE', `/api/admin/sponsor-applications/${legacy.data.id}`, undefined, ownerToken);
+  it('accepts each way to partner from the 2026-27 packet', async () => {
+    const ways = ['host-event', 'collab-event', 'career-fair', 'recruiting', 'financial', 'other'];
+    assert.deepEqual([...INTERESTS], ways);
+    for (const interest of ways) assert.ok(applicationSchema.safeParse({ ...base, interests: [interest] }).success, interest);
+    const res = await call('POST', '/api/sponsor-applications', { ...base, interests: ways }, undefined, ip(1));
+    assert.equal(res.status, 201, JSON.stringify(res.data));
+    const saved = (await call('GET', '/api/admin/sponsor-applications', undefined, ownerToken)).data.applications.find((a: any) => a.id === res.data.id);
+    assert.deepEqual(saved.interests, ways);
+    assert.equal(saved.budget, '');
+    await call('DELETE', `/api/admin/sponsor-applications/${res.data.id}`, undefined, ownerToken);
+  });
+
+  it('still accepts every old choice, so old applications and cached forms save', async () => {
+    for (const interest of ['workshop', 'equipment', 'mentorship', 'conference', 'speaker', 'projects', 'travel', 'events']) {
+      assert.ok(applicationSchema.safeParse({ ...base, interests: [interest] }).success, interest);
+    }
+    // The 2025-26 levels, the budget ranges before them, and none.
+    for (const budget of ['crimson', 'gold', 'diamond', 'in-kind', 'not-sure', 'under-500', '500-1000', '1000-5000', '5000-plus', '']) {
+      assert.ok(applicationSchema.safeParse({ ...base, budget }).success, budget);
+    }
+    const levels = await call('POST', '/api/sponsor-applications', { ...base, interests: ['workshop', 'conference'], budget: 'gold' }, undefined, ip(2));
+    assert.equal(levels.status, 201, JSON.stringify(levels.data));
+    const older = await call('POST', '/api/sponsor-applications', { ...base, interests: ['speaker', 'projects'], budget: '1000-5000' }, undefined, ip(2));
+    assert.equal(older.status, 201, JSON.stringify(older.data));
+    const list = (await call('GET', '/api/admin/sponsor-applications', undefined, ownerToken)).data.applications;
+    const saved = list.find((a: any) => a.id === levels.data.id);
+    assert.deepEqual([saved.interests, saved.budget], [['workshop', 'conference'], 'gold']);
+    for (const id of [levels.data.id, older.data.id]) await call('DELETE', `/api/admin/sponsor-applications/${id}`, undefined, ownerToken);
+  });
+
+  it('rejects unknown interests and levels', async () => {
+    const interest = await call('POST', '/api/sponsor-applications', { ...base, interests: ['host-event', 'platinum'] }, undefined, ip(3));
+    assert.equal(interest.status, 400);
+    assert.equal(interest.data.field, 'interests.1');
+    const level = await call('POST', '/api/sponsor-applications', { ...base, budget: 'platinum' }, undefined, ip(3));
+    assert.equal(level.status, 400);
+    assert.equal(level.data.field, 'budget');
+  });
+
+  it('emails officers a partnership inquiry, with a level only when an old form sent one', async () => {
+    const sent: { subject: string; text: string; replyTo?: string }[] = [];
+    const config = loadConfig({ DATA_DIR: dir, ALLOWED_ORIGINS: SITE, TRUST_PROXY: 'true' } as NodeJS.ProcessEnv);
+    const mailing = createApp({ db, config, mailer: { enabled: true, send: async (_to, subject, text, options) => (sent.push({ subject, text, replyTo: options?.replyTo }), true) } });
+    const post = async (body: unknown) => {
+      const res = await mailing.request('/api/sponsor-applications', { method: 'POST', headers: { 'Content-Type': 'application/json', ...ip(4) }, body: JSON.stringify(body) });
+      assert.equal(res.status, 201);
+      return ((await res.json()) as { id: number }).id;
+    };
+    const ids = [await post({ ...base, interests: ['career-fair'] }), await post({ ...base, interests: ['workshop'], budget: 'gold' })];
+    assert.equal(sent[0].subject, 'New partnership inquiry: Acme');
+    assert.equal(sent[0].replyTo, 'pat@example.com');
+    assert.match(sent[0].text, /sent a partnership inquiry to IEEE Sooners/);
+    assert.match(sent[0].text, /Interests: career-fair\n/);
+    assert.doesNotMatch(sent[0].text, /sponsor|Level:/i);
+    assert.match(sent[1].text, /Level: gold\n/);
+    for (const id of ids) await call('DELETE', `/api/admin/sponsor-applications/${id}`, undefined, ownerToken);
   });
 
   it('silently drops honeypot submissions and validates input', async () => {
@@ -268,7 +314,7 @@ describe('throttling', () => {
 
 describe('contact messages', () => {
   const ip = (n: number) => ({ 'X-Forwarded-For': `203.0.113.${n}` });
-  const valid = { name: 'Pat Engineer', email: 'Pat@Example.com', organization: 'Acme', topic: 'Sponsorship', message: 'We would like to sponsor a workshop.' };
+  const valid = { name: 'Pat Engineer', email: 'Pat@Example.com', organization: 'Acme', topic: 'Partnership', message: 'We would like to host a workshop.' };
   let messageId = 0;
   let adminToken = '';
 
@@ -287,7 +333,7 @@ describe('contact messages', () => {
     assert.equal(list.data.unread, 1);
     const [message] = list.data.messages;
     assert.equal(message.email, 'pat@example.com');
-    assert.equal(message.topic, 'Sponsorship');
+    assert.equal(message.topic, 'Partnership');
     assert.equal(message.readAt, null);
     messageId = message.id;
   });
@@ -319,6 +365,14 @@ describe('contact messages', () => {
     }
     const optional = await call('POST', '/api/messages', { ...valid, organization: undefined, topic: 'Other' }, undefined, ip(20));
     assert.equal(optional.status, 201);
+  });
+
+  it('saves the old Sponsorship topic as Partnership', async () => {
+    const res = await call('POST', '/api/messages', { ...valid, name: 'Old Form Visitor', topic: 'Sponsorship' }, undefined, ip(21));
+    assert.equal(res.status, 201, JSON.stringify(res.data));
+    const messages = (await call('GET', '/api/admin/messages?status=all', undefined, ownerToken)).data.messages;
+    assert.equal(messages.find((m: any) => m.name === 'Old Form Visitor').topic, 'Partnership');
+    assert.ok(messages.every((m: any) => m.topic !== 'Sponsorship'));
   });
 
   it('rate-limits one connection to 5 messages per 10 minutes', async () => {
@@ -375,10 +429,11 @@ describe('contact messages', () => {
     const res = await mailing.request('/api/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...ip(40) },
-      body: JSON.stringify(valid),
+      // The old topic name from a cached form: the alert uses the new one.
+      body: JSON.stringify({ ...valid, topic: 'Sponsorship' }),
     });
     assert.equal(res.status, 201);
-    assert.deepEqual(sent, [{ to: ['president@example.com'], subject: 'New sponsorship message: Pat Engineer', replyTo: 'pat@example.com' }]);
+    assert.deepEqual(sent, [{ to: ['president@example.com'], subject: 'New partnership message: Pat Engineer', replyTo: 'pat@example.com' }]);
   });
 });
 
@@ -552,5 +607,22 @@ describe('post expiry', () => {
     const fresh = await call('POST', '/api/admin/posts', { title: 'Already over', status: 'published', expiresAt: at(-hour) }, ownerToken);
     assert.equal(fresh.status, 400);
     assert.equal(fresh.data.field, 'expiresAt');
+  });
+});
+
+describe('database migrations', () => {
+  it('renames contact messages stored under Sponsorship to Partnership (migration 5)', () => {
+    const old = new DatabaseSync(':memory:');
+    try {
+      migrate(old, 4); // the schema before the rename
+      const insert = old.prepare("INSERT INTO contact_messages (name, email, topic, message, created_at) VALUES ('A', 'a@example.com', ?, 'hello there', '2026-01-01T00:00:00.000Z')");
+      for (const topic of ['Sponsorship', 'Membership', 'Sponsorship']) insert.run(topic);
+      migrate(old);
+      const topics = (old.prepare('SELECT topic FROM contact_messages ORDER BY id').all() as { topic: string }[]).map((row) => row.topic);
+      assert.deepEqual(topics, ['Partnership', 'Membership', 'Partnership']);
+      assert.ok((old.prepare('SELECT MAX(version) AS version FROM schema_migrations').get() as { version: number }).version >= 5);
+    } finally {
+      old.close();
+    }
   });
 });

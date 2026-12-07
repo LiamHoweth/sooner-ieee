@@ -4,16 +4,18 @@ import { Archive, ArchiveRestore, Download, Mail, MailOpen, Reply } from 'lucide
 import { useState } from 'react';
 
 import { api, ApiError, downloadFile } from '@/lib/api';
+import { partnershipWays } from '@/lib/partnership-packet';
 
 import { useLoad } from './admin-panels';
-import { type ContactMessage, formatDateTime, MESSAGE_TOPICS, type SponsorApplication } from './types';
+import { type ContactMessage, formatDateTime, MESSAGE_TOPICS, messageTopic, type MessageTopic, type SponsorApplication } from './types';
 
-// One shared inbox: contact-form messages and sponsor applications, newest first.
-// Messages are open until archived. Applications count as open until they are accepted or declined.
+// One shared inbox: contact-form messages and partnership inquiries (the API's sponsor
+// applications), newest first. Messages are open until archived. Inquiries count as open
+// until they are accepted or declined.
 
 type Item = { kind: 'message'; at: string; message: ContactMessage } | { kind: 'application'; at: string; application: SponsorApplication };
 
-type Show = 'all' | 'messages' | 'applications' | ContactMessage['topic'];
+type Show = 'all' | 'messages' | 'applications' | MessageTopic;
 
 const STATUS_LABELS: Record<SponsorApplication['status'], string> = {
   new: 'New',
@@ -22,26 +24,29 @@ const STATUS_LABELS: Record<SponsorApplication['status'], string> = {
   declined: 'Declined',
 };
 
-// Sponsorship levels from the packet, plus the budget ranges older applications used.
+// Old applications only, stored as `budget`: the 2025-26 packet's sponsorship levels and the
+// budget ranges before them. The 2026-27 form has no levels, so the row shows only when set.
 const LEVEL_LABELS: Record<string, string> = {
-  crimson: 'Crimson ($100+)',
-  gold: 'Gold ($1,000+)',
-  diamond: 'Diamond ($2,500+)',
-  'in-kind': 'Non-monetary',
-  'not-sure': 'Not sure yet',
+  crimson: 'Crimson, $100+ (old form)',
+  gold: 'Gold, $1,000+ (old form)',
+  diamond: 'Diamond, $2,500+ (old form)',
+  'in-kind': 'Non-monetary (old form)',
+  'not-sure': 'Not sure yet (old form)',
   'under-500': 'Under $500 (old form)',
   '500-1000': '$500 – $1,000 (old form)',
   '1000-5000': '$1,000 – $5,000 (old form)',
   '5000-plus': '$5,000+ (old form)',
 };
 
+// The 2026-27 packet's ways to partner (what the form offers now), then the choices older
+// forms offered, so earlier applications still read correctly. `recruiting` is in both.
 const INTEREST_LABELS: Record<string, string> = {
-  workshop: 'Workshop or industry event',
-  equipment: 'Equipment or resources',
-  mentorship: 'Mentorship or internships',
-  recruiting: 'Recruiting at events',
-  conference: 'Region 5 conference team',
-  other: 'Other',
+  ...Object.fromEntries(partnershipWays.map((way) => [way.value, way.title])),
+  other: 'Something else',
+  workshop: 'Workshop or industry event (old form)',
+  equipment: 'Equipment or resources (old form)',
+  mentorship: 'Mentorship or internships (old form)',
+  conference: 'Region 5 conference team (old form)',
   speaker: 'Speaker / tech talk (old form)',
   projects: 'Project materials (old form)',
   travel: 'Competition travel (old form)',
@@ -110,7 +115,7 @@ export function InboxPanel({ isOwner, onChange }: { isOwner: boolean; onChange: 
     ...allMessages
       .filter((message) => (view === 'open' ? !message.archivedAt : Boolean(message.archivedAt)))
       .filter(() => show !== 'applications')
-      .filter((message) => show === 'all' || show === 'messages' || show === message.topic)
+      .filter((message) => show === 'all' || show === 'messages' || show === messageTopic(message))
       .map((message) => ({ kind: 'message' as const, at: message.createdAt, message })),
     ...allApplications
       .filter((application) => (view === 'open' ? applicationOpen(application) : !applicationOpen(application)))
@@ -123,7 +128,7 @@ export function InboxPanel({ isOwner, onChange }: { isOwner: boolean; onChange: 
   const loaded = messages.data !== null && applications.data !== null;
   const summary = [
     unread ? `${unread} unread ${unread === 1 ? 'message' : 'messages'}` : '',
-    fresh ? `${fresh} new sponsor ${fresh === 1 ? 'application' : 'applications'}` : '',
+    fresh ? `${fresh} new partnership ${fresh === 1 ? 'inquiry' : 'inquiries'}` : '',
   ].filter(Boolean);
 
   return (
@@ -132,19 +137,19 @@ export function InboxPanel({ isOwner, onChange }: { isOwner: boolean; onChange: 
         <div>
           <h1>Inbox</h1>
           <p>
-            {summary.length ? `${summary.join(' and ')}.` : 'Everything has been looked at.'} Messages from the Contact page and sponsor applications land here
-            for every officer.
+            {summary.length ? `${summary.join(' and ')}.` : 'Everything has been looked at.'} Messages from the Contact page and partnership inquiries land
+            here for every officer.
           </p>
         </div>
-        {/* Owners only: the CSV is a bulk copy of sponsors' contact details. */}
+        {/* Owners only: the CSV is a bulk copy of partners' contact details. */}
         {isOwner && (
           <button type="button" className="button button-outline" onClick={() =>
-              void downloadFile('/api/admin/sponsor-applications.csv', 'sponsor-applications.csv').catch((problem: unknown) =>
-                setNotice({ tone: 'error', text: problem instanceof ApiError ? problem.message : 'Could not export applications.' }),
+              void downloadFile('/api/admin/sponsor-applications.csv', 'partnership-inquiries.csv').catch((problem: unknown) =>
+                setNotice({ tone: 'error', text: problem instanceof ApiError ? problem.message : 'Could not export inquiries.' }),
               )
             }>
             <Download aria-hidden="true" />
-            Export applications (CSV)
+            Export inquiries (CSV)
           </button>
         )}
       </header>
@@ -166,7 +171,7 @@ export function InboxPanel({ isOwner, onChange }: { isOwner: boolean; onChange: 
                 Messages: {topic}
               </option>
             ))}
-            <option value="applications">Sponsor applications</option>
+            <option value="applications">Partnership inquiries</option>
           </select>
         </label>
       </div>
@@ -175,8 +180,8 @@ export function InboxPanel({ isOwner, onChange }: { isOwner: boolean; onChange: 
       {loaded && items.length === 0 && (
         <p className="admin-muted">
           {view === 'open'
-            ? 'Nothing waiting. New contact messages and sponsor applications appear here.'
-            : 'Nothing archived yet. Archived messages and accepted or declined applications appear here.'}
+            ? 'Nothing waiting. New contact messages and partnership inquiries appear here.'
+            : 'Nothing archived yet. Archived messages and accepted or declined inquiries appear here.'}
         </p>
       )}
       <ul className="admin-applications">
@@ -200,7 +205,7 @@ export function InboxPanel({ isOwner, onChange }: { isOwner: boolean; onChange: 
               isOwner={isOwner}
               onToggle={() => toggle(item, key)}
               onSave={(change) => void updateApplication(item.application.id, change)}
-              onDelete={() => void remove(`/api/admin/sponsor-applications/${item.application.id}`, 'application')}
+              onDelete={() => void remove(`/api/admin/sponsor-applications/${item.application.id}`, 'partnership inquiry')}
             />
           );
         })}
@@ -225,6 +230,7 @@ function MessageItem({
   onDelete: () => void;
 }) {
   const unread = !message.readAt;
+  const topic = messageTopic(message);
   return (
     <li className={unread && !message.archivedAt ? 'admin-application admin-application-new admin-inbox-unread' : 'admin-application'}>
       <button type="button" className="admin-application-head" aria-expanded={open} onClick={onToggle}>
@@ -236,7 +242,7 @@ function MessageItem({
           <small>{formatDateTime(message.createdAt)}</small>
         </span>
         <span className="admin-inbox-tags">
-          <span className="admin-pill admin-inbox-kind">Message · {message.topic}</span>
+          <span className="admin-pill admin-inbox-kind">Message · {topic}</span>
           {unread && <span className="admin-pill admin-status-new">Unread</span>}
         </span>
       </button>
@@ -246,7 +252,7 @@ function MessageItem({
             <div>
               <dt>Email</dt>
               <dd>
-                <a href={replyHref(message.email, `Re: ${message.topic} – IEEE Sooners`)}>
+                <a href={replyHref(message.email, `Re: ${topic} – IEEE Sooners`)}>
                   <Mail aria-hidden="true" />
                   {message.email}
                 </a>
@@ -274,7 +280,7 @@ function MessageItem({
           </dl>
           <p className="admin-application-message">{message.message}</p>
           <div className="admin-row-actions">
-            <a className="button button-crimson" href={replyHref(message.email, `Re: ${message.topic} – IEEE Sooners`)}>
+            <a className="button button-crimson" href={replyHref(message.email, `Re: ${topic} – IEEE Sooners`)}>
               <Reply aria-hidden="true" />
               Reply by email
             </a>
@@ -326,7 +332,7 @@ function ApplicationItem({
         type="button"
         className="admin-application-head"
         aria-expanded={open}
-        aria-label={`${item.organization}, sponsor application from ${item.contactName}, ${STATUS_LABELS[item.status]}`}
+        aria-label={`${item.organization}, partnership inquiry from ${item.contactName}, ${STATUS_LABELS[item.status]}`}
         onClick={onToggle}
       >
         <span>
@@ -336,7 +342,7 @@ function ApplicationItem({
           </small>
         </span>
         <span className="admin-inbox-tags">
-          <span className="admin-pill admin-inbox-kind">Sponsor application</span>
+          <span className="admin-pill admin-inbox-kind">Partnership inquiry</span>
           <span className={`admin-pill admin-status-${item.status}`}>{STATUS_LABELS[item.status]}</span>
         </span>
       </button>
@@ -346,7 +352,7 @@ function ApplicationItem({
             <div>
               <dt>Email</dt>
               <dd>
-                <a href={replyHref(item.email, 'IEEE Sooners sponsorship')}>
+                <a href={replyHref(item.email, 'IEEE Sooners partnership')}>
                   <Mail aria-hidden="true" />
                   {item.email}
                 </a>
@@ -372,10 +378,12 @@ function ApplicationItem({
               <dt>Interested in</dt>
               <dd>{item.interests.map((value) => INTEREST_LABELS[value] ?? value).join(', ') || 'Not specified'}</dd>
             </div>
-            <div>
-              <dt>Level</dt>
-              <dd>{LEVEL_LABELS[item.budget] ?? (item.budget || 'Not specified')}</dd>
-            </div>
+            {item.budget && (
+              <div>
+                <dt>Level</dt>
+                <dd>{LEVEL_LABELS[item.budget] ?? item.budget}</dd>
+              </div>
+            )}
             <div>
               <dt>Timing</dt>
               <dd>{item.timeline || 'Not specified'}</dd>
@@ -411,7 +419,7 @@ function ApplicationItem({
               <button className="button button-crimson" type="submit">
                 Save
               </button>
-              <a className="button button-outline" href={replyHref(item.email, 'IEEE Sooners sponsorship')}>
+              <a className="button button-outline" href={replyHref(item.email, 'IEEE Sooners partnership')}>
                 <Reply aria-hidden="true" />
                 Reply by email
               </a>

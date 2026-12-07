@@ -7,8 +7,8 @@ import { api, ApiError, apiConfigured } from '@/lib/api';
 import { chapter } from '@/lib/chapter-content';
 import { sitePath } from '@/lib/site-path';
 
-// Must match POST /api/messages in server/.
-export const TOPICS = ['Sponsorship', 'Membership', 'Events', 'Press', 'Other'] as const;
+// Must match POST /api/messages in server/. 'Partnership' replaced 'Sponsorship' (2026-27).
+export const TOPICS = ['Partnership', 'Membership', 'Events', 'Press', 'Other'] as const;
 type Topic = (typeof TOPICS)[number];
 
 const LIMITS = { name: 120, email: 200, organization: 160, messageMin: 10, messageMax: 5000 };
@@ -29,7 +29,7 @@ const HINTS: Partial<Record<Field, string>> = {
   organization: 'Company, lab, or student group, if any.',
 };
 
-/** A loose shape check; the server does the strict one. Shared with the sponsor form. */
+/** A loose shape check; the server does the strict one. Shared with the partnership form. */
 export function isEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
@@ -52,10 +52,12 @@ function validate(values: Values): Errors {
   return errors;
 }
 
-// ?topic=Sponsorship preselects a topic, so other pages can link straight here.
+// ?topic=Partnership preselects a topic, so other pages can link straight here. Old links
+// that say ?topic=Sponsorship pick Partnership, its new name.
 const noSubscribe = () => () => {};
 function readTopic(): Topic | '' {
-  const wanted = new URLSearchParams(window.location.search).get('topic')?.toLowerCase();
+  const asked = new URLSearchParams(window.location.search).get('topic')?.toLowerCase();
+  const wanted = asked === 'sponsorship' ? 'partnership' : asked;
   return TOPICS.find((topic) => topic.toLowerCase() === wanted) ?? '';
 }
 

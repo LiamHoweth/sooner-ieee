@@ -510,7 +510,7 @@ export function AccountPanel({ me, onUpdated }: { me: AdminUser; onUpdated: (adm
         <div className="admin-card">
           <h2>Backups</h2>
           <p className="admin-muted">
-            Download a copy before handing the site to a new webmaster, and once a semester. The database file holds every post, message, application and
+            Download a copy before handing the site to a new webmaster, and once a semester. The database file holds every post, message, partnership inquiry and
             admin account; the export is a readable JSON copy of the content. See docs/HANDOFF.md.
           </p>
           <div className="admin-row-actions">

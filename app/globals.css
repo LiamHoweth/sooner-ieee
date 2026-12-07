@@ -243,6 +243,13 @@ svg {
   transform: translate(2px, -2px);
 }
 
+/* A quiet note inside a button, such as a download's format and size: "(PDF, 7 MB)". */
+.button-meta {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
 .button:active {
   transform: translateY(1px);
 }
@@ -1815,12 +1822,12 @@ fieldset.post-filter {
   color: var(--gray);
 }
 
-/* The radio group's message only takes room when there is an error. */
-.apply-levels .contact-msg:not(.contact-msg-error) {
+/* The "ways to partner" group's message only takes room when there is an error. */
+.apply-ways .contact-msg:not(.contact-msg-error) {
   display: none;
 }
 
-.apply-levels[data-invalid] label {
+.apply-ways[data-invalid] label {
   border-left-color: #b42318;
 }
 
@@ -2614,7 +2621,7 @@ fieldset.post-filter {
 .officer-strip-track {
   display: flex;
   width: max-content;
-  animation: officer-glide var(--strip-duration, 60s) linear infinite;
+  animation: strip-glide var(--strip-duration, 60s) linear infinite;
 }
 
 .officer-strip-list,
@@ -2632,7 +2639,8 @@ fieldset.post-filter {
   animation-play-state: paused;
 }
 
-@keyframes officer-glide {
+/* Shared by the officer and partner strips: slide left by exactly one of the two halves. */
+@keyframes strip-glide {
   to {
     transform: translateX(-50%);
   }
@@ -2730,7 +2738,8 @@ fieldset.post-filter {
   margin-top: 0;
 }
 
-.officer-strip-toggle {
+.officer-strip-toggle,
+.partner-strip-toggle {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
@@ -2746,11 +2755,13 @@ fieldset.post-filter {
   transition: border-color 180ms ease;
 }
 
-.officer-strip-toggle:hover {
+.officer-strip-toggle:hover,
+.partner-strip-toggle:hover {
   border-color: var(--crimson);
 }
 
-.officer-strip-toggle svg {
+.officer-strip-toggle svg,
+.partner-strip-toggle svg {
   width: 1rem;
   height: 1rem;
 }
@@ -2913,7 +2924,249 @@ fieldset.post-filter {
   color: var(--white);
 }
 
-/* --------------------------------------------------------------- sponsors */
+/* --------------------------------------------------------------- partners */
+/* Partner logos (DESIGN.md → Logos) show in full colour on white or fog only: never tinted,
+   recoloured, cropped or put on crimson. Each <img> carries --logo-w, its optical width in base
+   sizes (logoUnits in lib/partner-strip.ts); the strip and the wall each set the base size. */
+.partner-logo {
+  width: calc(var(--partner-logo, 4rem) * var(--logo-w, 1));
+  max-width: 100%;
+  height: auto;
+}
+
+/* Home page: a quiet white band between the Region 5 storm band and "Take the next step". */
+.partners-band {
+  padding-block: clamp(3.5rem, 2rem + 4vw, 6rem);
+  background: var(--white);
+}
+
+.partners-band-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  margin-bottom: clamp(1.5rem, 0.75rem + 2vw, 2.75rem);
+}
+
+.partners-band-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--crimson);
+}
+
+.partners-band-link {
+  min-height: 2.75rem;
+  color: var(--crimson);
+}
+
+/* Partner strip (home page). A still, centred row from the width where every logo fits with
+   room to spare (the media query comes from lib/partner-strip.ts, so it never loads gliding and
+   then snaps still). Narrower, the logos glide right to left in an endless loop: the track holds
+   two identical halves and slides by exactly one half, so the restart is invisible. Logos use
+   margins, not gap, to keep the halves equal. Speed: SECONDS_PER_LOGO in lib/partner-strip.ts
+   (it sets --partner-strip-duration). */
+.partner-strip {
+  /* Base logo size (a square logo's height) and the space between logos. The still breakpoint
+     is computed from these same values (STRIP_LOGO and STRIP_GAP in lib/partner-strip.ts; a test
+     keeps them equal), so change both together. */
+  --partner-logo: clamp(4rem, 3rem + 1.5vw, 5rem);
+  --partner-gap: clamp(3.5rem, 2rem + 6vw, 7rem);
+  /* The soft fade at each edge while gliding. */
+  --partner-fade: clamp(1.5rem, 8vw, 6rem);
+}
+
+.partner-strip-viewport {
+  overflow: hidden;
+  /* Room for the focus outline, which the overflow would clip. */
+  padding-block: 0.75rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--partner-fade), #000 calc(100% - var(--partner-fade)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--partner-fade), #000 calc(100% - var(--partner-fade)), transparent);
+}
+
+.partner-strip-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: strip-glide var(--partner-strip-duration, 27s) linear infinite;
+}
+
+.partner-strip-list,
+.partner-strip-clones {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-strip-item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-end: var(--partner-gap);
+}
+
+.partner-strip-item a {
+  display: block;
+}
+
+.partner-strip-item a:focus-visible {
+  outline-offset: 0.4rem;
+}
+
+/* Hover and focus pause only the logos, so the Play button can restart them. */
+.partner-strip-viewport:hover .partner-strip-track,
+.partner-strip-viewport:focus-within .partner-strip-track,
+.partner-strip[data-paused] .partner-strip-track {
+  animation-play-state: paused;
+}
+
+/* Keyboard focus on a logo: the strip goes back to its start and holds still inside the page
+   margins, scrolling sideways, so the focused logo is never hidden off-screen. A mouse click only
+   pauses it (above), so the logo under the pointer stays put. :where() keeps these rules weaker
+   than the still layout. */
+.partner-strip-viewport:where(:has(:focus-visible)) {
+  overflow-x: auto;
+  padding-inline: var(--gutter);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.partner-strip-viewport:where(:has(:focus-visible)) .partner-strip-track {
+  margin-inline: auto;
+  animation: none;
+}
+
+.partner-strip-viewport:where(:has(:focus-visible)) .partner-strip-clones {
+  display: none;
+}
+
+.partner-strip-viewport:where(:has(:focus-visible)) .partner-strip-list > :last-child {
+  margin-inline-end: 0;
+}
+
+/* The Pause button (styled with the officer strip's) shows only while the logos glide. */
+.partner-strip-controls {
+  display: flex;
+  margin-top: 1rem;
+}
+
+/* Reduced motion: no movement; a still row that scrolls sideways, starting at the page margin
+   (and centred when it fits). */
+@media (prefers-reduced-motion: reduce) {
+  .partner-strip-track {
+    margin-inline: auto;
+    animation: none !important;
+  }
+
+  .partner-strip-viewport {
+    overflow-x: auto;
+    padding-inline: var(--gutter);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .partner-strip-list > :last-child {
+    margin-inline-end: 0;
+  }
+
+  .partner-strip-clones,
+  .partner-strip-controls {
+    display: none;
+  }
+}
+
+/* Partners page → Current partners: a calm, still logo wall. White cells ruled by the fog
+   ground, each linking to the company. One column on phones, so a wide wordmark keeps its size,
+   then up to three (tablet) or four (desktop) in a row; an unfinished last row is centred. */
+.partners-current {
+  background: var(--fog);
+}
+
+.partner-grid {
+  /* Base logo size in the wall (a square logo's height); CSS only, nothing computes from it. */
+  --partner-grid-logo: clamp(4rem, 2rem + 4.5vw, 6.75rem);
+  --partner-logo: var(--partner-grid-logo);
+  --partner-cols: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-grid > li {
+  display: flex;
+  flex: 0 0 calc((100% - (var(--partner-cols) - 1) * 2px) / var(--partner-cols));
+  min-width: 0;
+}
+
+.partner-grid-link {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  min-height: clamp(9.5rem, 5rem + 8vw, 15rem);
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 2vw, 1.75rem) clamp(0.9rem, 1.5vw, 1.25rem);
+  background: var(--white);
+  transition: box-shadow 180ms ease;
+}
+
+.partner-grid-logo {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+}
+
+.partner-grid-site {
+  display: inline-flex;
+  justify-self: end;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--gray);
+  transition: color 180ms ease;
+}
+
+.partner-grid-site svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.partner-grid-link:hover {
+  box-shadow: inset 0 -4px 0 var(--crimson);
+}
+
+.partner-grid-link:hover .partner-grid-site {
+  color: var(--crimson);
+}
+
+.partner-grid-link:focus-visible {
+  outline: 3px solid var(--crimson);
+  outline-offset: -3px;
+}
+
+@media (min-width: 720px) {
+  .partner-grid {
+    --partner-cols: min(var(--partner-count, 3), 3);
+  }
+}
+
+@media (min-width: 1100px) {
+  .partner-grid {
+    --partner-cols: min(var(--partner-count, 4), 4);
+  }
+}
+
+/* Why OU IEEE: copy beside the packet's figures. */
 .why-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
@@ -2932,18 +3185,26 @@ fieldset.post-filter {
   color: var(--charcoal);
 }
 
+/* Each figure: the number first on screen, the label first in the markup (and for screen
+   readers). The number sizes to its card, so "Weekly" fits a narrow column. */
 .proof-list {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
 .proof-list div {
-  padding: 1.5rem 1.75rem;
+  display: flex;
+  container-type: inline-size;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: clamp(1rem, 2vw, 1.5rem) clamp(0.85rem, 2vw, 1.5rem) clamp(1.1rem, 2vw, 1.6rem);
   border-left: 6px solid var(--crimson);
   background: var(--fog);
 }
 
 .proof-list dt {
+  order: 1;
   font-family: var(--font-ui);
   font-size: var(--fs-small);
   font-weight: 700;
@@ -2952,39 +3213,47 @@ fieldset.post-filter {
   color: var(--crimson);
 }
 
-.proof-list dd {
-  margin-top: 0.35rem;
+.proof-list .proof-value {
+  order: 0;
   font-family: var(--font-display);
-  font-size: var(--fs-heading);
+  font-size: min(3.75rem, 30cqi);
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 0.9;
   text-transform: uppercase;
 }
 
-.sponsor-grid {
+.proof-list .proof-note {
+  order: 2;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--charcoal);
+}
+
+/* Ways to partner: a lead under the title, and five word tiles plus a photo. "Collaborate" is
+   long for a tile word, so each word sizes to its own tile. */
+.partner-paths-head {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
 }
 
-.sponsor-grid li {
-  display: grid;
-  place-items: center;
-  gap: 0.5rem;
-  min-height: 9rem;
-  padding: 1.5rem;
-  background: var(--fog);
-  font-family: var(--font-ui);
-  font-weight: 700;
-  text-align: center;
+.partner-paths-head .tile-section-title {
+  margin-bottom: 0;
 }
 
-.sponsor-grid span {
-  font-size: var(--fs-small);
-  color: var(--gray);
+.partner-paths-head p {
+  max-width: 36rem;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: rgb(255 255 255 / 90%);
+}
+
+.partner-paths .tile {
+  container-type: inline-size;
+}
+
+.partner-paths .tile-word {
+  font-size: min(var(--fs-title), 17cqi);
 }
 
 /* -------------------------------------------------------------------- 404 */
@@ -3762,7 +4031,7 @@ fieldset.post-filter {
   display: flex;
 }
 
-/* ------------------------------------------------- sponsor application */
+/* ------------------------------------------------------ partnership form */
 .apply-section {
   background: var(--fog);
 }
@@ -3875,33 +4144,7 @@ fieldset.post-filter {
   border-color: #b42318;
 }
 
-.apply-interests {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 1rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.apply-interests legend {
-  margin-bottom: 0.6rem;
-}
-
-.apply-interests label {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  padding: 0.75rem;
-  background: var(--fog);
-  font-family: var(--font-ui);
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.apply-interests input,
-.apply-levels input,
+.apply-ways input,
 .admin-check input {
   width: 1.15rem;
   height: 1.15rem;
@@ -3912,16 +4155,9 @@ fieldset.post-filter {
   flex-shrink: 0;
 }
 
-/* Beats `.apply-form small` (13px), which is for the "(optional)" tags. */
-.apply-form .apply-interest-hint {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: var(--fs-small);
-  line-height: 1.35;
-}
-
-/* Sponsorship levels from the packet: one card per level, the chosen one ruled crimson. */
-.apply-levels {
+/* The five ways to partner from the packet (plus "Something else"): one checkbox card each,
+   the chosen ones ruled crimson. */
+.apply-ways {
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -3929,13 +4165,13 @@ fieldset.post-filter {
   border: 0;
 }
 
-.apply-levels legend {
+.apply-ways legend {
   margin-bottom: 0.6rem;
 }
 
-/* Radio on the left; name and benefits stacked on the right. The text sits directly
-   in the label so assistive tech (and the a11y lint) reads it as the radio's name. */
-.apply-levels label {
+/* Checkbox on the left; name and detail stacked on the right. The text sits directly
+   in the label so assistive tech (and the a11y lint) reads it as the checkbox's name. */
+.apply-ways label {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
@@ -3948,41 +4184,31 @@ fieldset.post-filter {
   transition: border-color 160ms ease;
 }
 
-.apply-levels label:hover {
+.apply-ways label:hover {
   border-left-color: var(--crimson);
 }
 
-.apply-levels label:has(input:checked) {
+.apply-ways label:has(input:checked) {
   border-color: var(--crimson);
   background: var(--white);
 }
 
-.apply-levels label:has(input:focus-visible) {
+.apply-ways label:has(input:focus-visible) {
   outline: 3px solid rgb(132 22 23 / 25%);
 }
 
-.apply-levels input {
+.apply-ways input {
   grid-row: span 2;
 }
 
-.apply-levels .apply-level-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.6rem;
+.apply-ways .apply-way-name {
   font-family: var(--font-ui);
   font-size: 1rem;
   font-weight: 800;
   color: var(--ink);
 }
 
-.apply-level-amount {
-  font-size: var(--fs-small);
-  font-weight: 700;
-  color: var(--crimson);
-}
-
-.apply-levels .apply-level-benefits {
+.apply-ways .apply-way-detail {
   font-size: 0.95rem;
   font-weight: 500;
   line-height: 1.45;
@@ -4106,32 +4332,32 @@ fieldset.post-filter {
 }
 
 @media (max-width: 700px) {
-  /* Sponsors: the steps move below the form so "Apply to sponsor" sits right above it.
+  /* Partners: the steps move below the form so "Start a partnership" sits right above it.
      The intro's children join the layout grid; the DOM order stays the reading order
      on wider screens. */
-  .apply-section-sponsor .apply-layout {
+  .apply-section-partner .apply-layout {
     row-gap: 0;
   }
 
-  .apply-section-sponsor .apply-intro {
+  .apply-section-partner .apply-intro {
     display: contents;
   }
 
-  .apply-section-sponsor .apply-form-slot {
+  .apply-section-partner .apply-form-slot {
     order: 1;
     margin-top: 1.75rem;
   }
 
-  .apply-section-sponsor .apply-steps {
+  .apply-section-partner .apply-steps {
     order: 2;
     margin-top: 2.5rem;
   }
 
-  .apply-section-sponsor .apply-steps + p {
+  .apply-section-partner .apply-steps ~ p {
     order: 3;
   }
 
-  .apply-levels label {
+  .apply-ways label {
     padding: 0.7rem 0.85rem;
   }
 
@@ -5876,7 +6102,6 @@ fieldset.post-filter {
   }
 
   .apply-grid,
-  .apply-interests,
   .pb-columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -5945,7 +6170,9 @@ fieldset.post-filter {
     width: 100%;
   }
 
-  /* The long chapter email must wrap instead of widening the page. */
+  /* The long chapter email and long labels such as "Read the partnership packet (PDF, 7 MB)"
+     must wrap instead of widening the page. */
+  .page-hero-actions > .button,
   .cta-band-stack > .button {
     min-width: 0;
     white-space: normal;

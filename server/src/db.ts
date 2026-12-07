@@ -138,6 +138,10 @@ const MIGRATIONS: string[] = [
     revoked_at TEXT
   );
   `,
+  // 5: the contact topic "Sponsorship" became "Partnership" (2026-27 partnership packet).
+  `
+  UPDATE contact_messages SET topic = 'Partnership' WHERE topic = 'Sponsorship';
+  `,
 ];
 
 export function openDatabase(dataDir: string): Db {
@@ -156,11 +160,12 @@ export function openMemoryDatabase(): Db {
   return db;
 }
 
-function migrate(db: Db) {
+/** Applies pending migrations. `through` stops at that version; tests use it to build an older database. */
+export function migrate(db: Db, through = MIGRATIONS.length) {
   db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)');
   const row = db.prepare('SELECT MAX(version) AS version FROM schema_migrations').get() as { version: number | null };
   const current = row.version ?? 0;
-  for (let index = current; index < MIGRATIONS.length; index++) {
+  for (let index = current; index < Math.min(through, MIGRATIONS.length); index++) {
     db.exec('BEGIN');
     try {
       db.exec(MIGRATIONS[index]);
@@ -187,7 +192,7 @@ export function audit(db: Db, adminId: number | null, action: string, target = '
 }
 
 /**
- * Deletes contact messages archived, and sponsor applications declined, more than `months` ago.
+ * Deletes contact messages archived, and partnership inquiries (sponsor_applications) declined, more than `months` ago.
  * Open messages and other applications are kept however old they are. 0 keeps everything.
  */
 export function purgeOldInbox(db: Db, months: number) {

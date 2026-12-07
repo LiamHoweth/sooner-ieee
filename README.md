@@ -1,14 +1,14 @@
 # IEEE Sooners website
 
 The website of the IEEE Student Branch at the University of Oklahoma: news, events, projects,
-sponsorship, a contact form, and an officer-only admin area.
+partnerships, a contact form, and an officer-only admin area.
 
 **Future webmaster: start with [FOR-FUTURE-WEBMASTER.md](FOR-FUTURE-WEBMASTER.md), then [docs/HANDOFF.md](docs/HANDOFF.md).**
 
 | Piece | Where it lives | What it does |
 |---|---|---|
 | Website | `app/`, `components/`, `lib/` → Cloudflare (`ieee-sooners-web`, config in `deploy/cloudflare/`): https://ieeesooners.org | Static site built with Vinext (Next.js-style React). Deploys after CI passes on `main`. |
-| API | `server/` → Railway: https://ieee-sooners-api-production.up.railway.app | Node service with SQLite on a Railway volume. Stores posts, images, admin accounts, sponsor applications and contact messages. Railway hosts only the API. |
+| API | `server/` → Railway: https://ieee-sooners-api-production.up.railway.app | Node service with SQLite on a Railway volume. Stores posts, images, admin accounts, partnership inquiries and contact messages. Railway hosts only the API. |
 | Events | Public Google Calendar `ieee.sooner@gmail.com` | Pulled in at build time and embedded on the Events page. |
 
 ## Docs
@@ -67,6 +67,7 @@ CI runs both on every push and pull request (`.github/workflows/ci.yml`).
 
 ## Editing content without the admin area
 
-- Officers, sponsors, programs, achievements and links: `lib/chapter-content.ts`
+- Officers, partners, programs, achievements and links: `lib/chapter-content.ts` (partner logos in `assets/partners/`)
+- The partnership packet: the PDF in `public/`, its facts and the five ways to partner in `lib/partnership-packet.ts`
 - Photos: `lib/photos.ts` (`chapterPhotos` for chapter photos, made with `scripts/prepare-photo.mjs`; the stock photo's credit is in `assets/photos/credits.json`)
 - Logos: `assets/brand/svg/` (official files), cut into coin faces and marks by `scripts/cut-coin.mjs`

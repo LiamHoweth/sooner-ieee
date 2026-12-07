@@ -75,6 +75,8 @@ RaXPol storm radar and the National Weather Center.
 | Event rows | `EventList` | Crimson date stub + fog card; `archive` for a dense past-events grid |
 | CTA band | `.cta-band` | Crimson closing band; `.cta-band-split` puts actions on the right |
 | Officer strip | `OfficerStrip` | About → Leadership: 4:5 full-colour portraits on a crimson base rule. On wide screens all officers sit still in one row inside the page container (`stillLayout` in `lib/officer-strip.ts` picks the width from the roster size, and uses even rows if one won't fit). Narrower, a full-bleed strip glides right to left in a loop, so nobody ever shows twice at once. Tiles without a photo show initials on alternating crimson and storm. Don't tint the photos crimson: over light backgrounds it turns pink |
+| Partner logo wall | `PartnerGrid` | Partners → Current partners: one white cell per partner on a fog ground, 2px fog gaps, the logo centred and the company's domain small at bottom right (crimson on hover). One column on phones, three from 720px (four from 1100px once there are four partners). Still, never animated |
+| Partner strip | `PartnerStrip` | Home, between the Region 5 band and "Take the next step": a quiet white band with the partner logos. While every logo fits the container it is a still, centred row (`stillMinWidth` in `lib/partner-strip.ts` works out the breakpoint from the list, 712px for three partners). Narrower, or once the list outgrows the row, it glides right to left in a loop with a soft edge fade and a Pause button. Logo sizes come from each SVG's aspect ratio (height ∝ aspect^-0.4, plus a per-logo `scale`), so a wide wordmark and a square mark look equally weighty |
 
 Neighbouring sections alternate grounds (white → fog → crimson → storm) instead of using rules.
 
@@ -84,7 +86,7 @@ Real chapter photos first. `chapterPhotos` in `lib/photos.ts` holds the branch's
 (`assets/photos/chapter/`), picked from the officers' shared Drive and published with the chapter's OK.
 Prefer the most recent year and the fullest rooms; hands-on building and packed meetings beat posed
 shots. Club-only: no company talks, company representatives or company branding (they never agreed
-to appear, and may not be sponsors now). To add one, run `node scripts/prepare-photo.mjs <original> assets/photos/chapter/<event-year>.webp`
+to appear, and may not be partners now). To add one, run `node scripts/prepare-photo.mjs <original> assets/photos/chapter/<event-year>.webp`
 (it rotates, resizes to 1600px and strips all metadata, including GPS location), then add it with
 specific alt text naming the event and month. Chapter photos need no credit line.
 
@@ -110,13 +112,18 @@ The coin eases in on load, tosses once (end over end, with a gravity arc and a d
 moment after it is on screen, then just floats. The radar sweeps behind it. Sections fade up as they
 scroll in (`data-reveal`). Marks spin on hover. Below desktop width the officer strip glides at one
 tile per 5 seconds and pauses on hover, on keyboard focus and with its Pause button; on wide
-screens it's a still row. Under `prefers-reduced-motion`,
+screens it's a still row. The home page's partner strip follows the same rules (about 4.5 seconds per
+logo, still wherever the logos fit). Under `prefers-reduced-motion`,
 all of this is still or instant; the coin is a still image, turned slightly to show its edge, and
-the officer strip is a still row you scroll sideways.
+the officer and partner strips are still rows you scroll sideways.
 
 ## 6. Content rules
 
-- Facts only: no invented members, quotes, sponsors or numbers. Officers and sponsors render only
-  when `lib/chapter-content.ts` has real entries.
+- Facts only: no invented members, quotes, partners or numbers. Officers and partners render only
+  when `lib/chapter-content.ts` has real entries. Partnership figures and the five ways to partner come
+  only from the current partnership packet, kept in `lib/partnership-packet.ts`.
+- Partner logos are the companies' official files (`assets/partners/`), shown unaltered and in full
+  colour, on white or fog grounds only: never on crimson or storm, never tinted, greyscaled, cropped
+  or redrawn.
 - Events come from the public Google Calendar at build time. The Events page also embeds the live
   calendar.

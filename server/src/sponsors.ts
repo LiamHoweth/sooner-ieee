@@ -2,15 +2,18 @@ import { z } from 'zod';
 
 import { type Db, now } from './db.js';
 
-// Choices follow the chapter's sponsorship packet (2025-26). The form offers the
-// current ones; the legacy ones stay valid so older applications and any visitor
-// on a cached copy of the old form still save. Labels live in
-// components/sponsor-application-form.tsx and components/admin/inbox-panel.tsx.
-export const INTERESTS = ['workshop', 'equipment', 'mentorship', 'recruiting', 'conference', 'other'] as const;
-const LEGACY_INTERESTS = ['speaker', 'projects', 'travel', 'events'] as const;
-// Stored in the `budget` column: the packet's levels (Crimson $100+, Gold $1,000+,
-// Diamond $2,500+), non-monetary support, or not sure yet.
-export const LEVELS = ['crimson', 'gold', 'diamond', 'in-kind', 'not-sure'] as const;
+// Partnership inquiries. The table, route and file keep their old "sponsor" names on purpose.
+// Choices follow the chapter's 2026-27 partnership packet (lib/partnership-packet.ts): its five
+// ways to partner plus "other". The form offers only these; the legacy ones stay valid so older
+// applications and any visitor on a cached copy of an old form still save. Labels live in
+// components/partnership-form.tsx (form) and components/admin/inbox-panel.tsx (admin).
+export const INTERESTS = ['host-event', 'collab-event', 'career-fair', 'recruiting', 'financial', 'other'] as const;
+// The 2025-26 sponsorship packet's choices, then the ones before it.
+const LEGACY_INTERESTS = ['workshop', 'equipment', 'mentorship', 'conference', 'speaker', 'projects', 'travel', 'events'] as const;
+// Stored in the `budget` column. The 2026-27 packet has no levels, so the form no longer sends
+// one and new inquiries store ''. Still accepted: the 2025-26 levels (Crimson $100+, Gold $1,000+,
+// Diamond $2,500+, non-monetary, not sure yet) and the budget ranges from before them.
+const LEGACY_LEVELS = ['crimson', 'gold', 'diamond', 'in-kind', 'not-sure'] as const;
 const LEGACY_BUDGETS = ['under-500', '500-1000', '1000-5000', '5000-plus'] as const;
 export const STATUSES = ['new', 'contacted', 'accepted', 'declined'] as const;
 
@@ -29,7 +32,7 @@ export const applicationSchema = z.object({
     .array(z.enum([...INTERESTS, ...LEGACY_INTERESTS]))
     .max(INTERESTS.length + LEGACY_INTERESTS.length)
     .default([]),
-  budget: z.enum([...LEVELS, ...LEGACY_BUDGETS]).or(z.literal('')).default(''),
+  budget: z.enum([...LEGACY_LEVELS, ...LEGACY_BUDGETS]).or(z.literal('')).default(''),
   timeline: z.string().trim().max(160).default(''),
   message: z.string().trim().max(4000).default(''),
   // Honeypot: real people never see or fill this field.

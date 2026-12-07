@@ -10,7 +10,7 @@ const footerNav = [
   { href: '/events', label: 'Events' },
   { href: '/projects', label: 'Projects' },
   { href: '/about', label: 'About' },
-  { href: '/sponsors', label: 'Sponsors' },
+  { href: '/partners', label: 'Partners' },
   { href: '/contact', label: 'Contact' },
 ];
 

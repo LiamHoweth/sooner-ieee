@@ -9,7 +9,7 @@ export type Mailer = {
 };
 
 /**
- * Optional email (sponsor and contact alerts, password resets, invites).
+ * Optional email (partnership and contact alerts, password resets, invites).
  * - MAIL_RELAY_URL/SECRET: an HTTPS relay, the Apps Script in server/scripts/mail-relay.gs running
  *   under the chapter Gmail. Use this on Railway's Hobby plan, which blocks SMTP.
  * - SMTP_*: any SMTP account, for hosts (or Railway plans) that allow it.

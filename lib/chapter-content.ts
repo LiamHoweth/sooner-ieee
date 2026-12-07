@@ -1,3 +1,8 @@
+import type { StaticImageData } from 'next/image';
+
+import chevronLogo from '@/assets/partners/chevron.svg';
+import nvidiaLogo from '@/assets/partners/nvidia.svg';
+import texasInstrumentsLogo from '@/assets/partners/texas-instruments.svg';
 import amenFtirich from '@/assets/photos/officers/amen-ftirich.webp';
 import draydenVo from '@/assets/photos/officers/drayden-vo.webp';
 import hebaAssi from '@/assets/photos/officers/heba-assi.webp';
@@ -35,12 +40,22 @@ export type Achievement = {
   source: string;
 };
 
-export type Sponsor = {
+export type Partner = {
   name: string;
-  href?: string;
-  logo?: string;
-  tier?: string;
+  /** The company's official website. */
+  href: string;
+  /** Logo URL: the `.src` of an SVG in assets/partners/, imported so the URL is hashed. */
+  logo: string;
+  /** The SVG's own width and height; their ratio sets the logo's optical size. */
+  width: number;
+  height: number;
+  /** Fine tuning by eye on top of the optical size (1 = as computed; see lib/partner-strip.ts). */
+  scale?: number;
 };
+
+/** URL and size of an imported SVG. Vinext gives SVG imports `{ src, width, height }`, but
+ *  Next's own types call them `any`, so this pins the shape. */
+const svgLogo = ({ src, width, height }: StaticImageData) => ({ logo: src, width, height });
 
 export const chapter = {
   name: 'IEEE Sooners',
@@ -51,8 +66,6 @@ export const chapter = {
     'https://calendar.google.com/calendar/embed?src=ieee.sooner%40gmail.com&ctz=America%2FChicago',
   calendarIcsUrl:
     'https://calendar.google.com/calendar/ical/ieee.sooner%40gmail.com/public/basic.ics',
-  sponsorshipPacket:
-    'https://drive.google.com/file/d/1UwPGmbSnmwkbFmB069u5BZVaKgI11fvU/view?usp=sharing',
   donationGuide:
     'https://docs.google.com/document/d/1BPlVcdX2GiiRd4bgk3Iro6EjOaWSVlJKm4sVdEZcFaQ/edit?tab=t.0',
 } as const;
@@ -180,5 +193,26 @@ export const officers: Officer[] = [
   },
 ];
 
-// Add current partners only after the chapter supplies approved names and marks.
-export const sponsors: Sponsor[] = [];
+// Current partners (2026-27), named in the chapter president's email of Dec 2026, in that order.
+// Logos are the official SVGs from Wikimedia Commons (assets/partners/). Show them in full colour
+// on white or fog only: never recolour, tint, crop or redraw them, and never put them on crimson.
+// TI's thin wordmark reads light and NVIDIA's bold one heavy, hence the scales.
+export const partners: Partner[] = [
+  {
+    name: 'Texas Instruments',
+    href: 'https://www.ti.com',
+    ...svgLogo(texasInstrumentsLogo),
+    scale: 1.1,
+  },
+  {
+    name: 'NVIDIA',
+    href: 'https://www.nvidia.com',
+    ...svgLogo(nvidiaLogo),
+    scale: 0.85,
+  },
+  {
+    name: 'Chevron',
+    href: 'https://www.chevron.com',
+    ...svgLogo(chevronLogo),
+  },
+];

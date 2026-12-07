@@ -9,6 +9,7 @@ export type AdminUser = {
   disabled_at: string | null;
 };
 
+/** A partnership inquiry from the Partners page form. The API still calls it a sponsor application (server/src/sponsors.ts). */
 export type SponsorApplication = {
   id: number;
   organization: string;
@@ -17,6 +18,7 @@ export type SponsorApplication = {
   phone: string;
   website: string;
   interests: string[];
+  /** Old applications only: a 2025-26 sponsorship level or an older budget range. The 2026-27 form sends ''. */
   budget: string;
   timeline: string;
   message: string;
@@ -26,7 +28,8 @@ export type SponsorApplication = {
   updatedAt: string;
 };
 
-export const MESSAGE_TOPICS = ['Sponsorship', 'Membership', 'Events', 'Press', 'Other'] as const;
+export const MESSAGE_TOPICS = ['Partnership', 'Membership', 'Events', 'Press', 'Other'] as const;
+export type MessageTopic = (typeof MESSAGE_TOPICS)[number];
 
 /** A contact-form message (server/src/messages.ts). */
 export type ContactMessage = {
@@ -34,7 +37,8 @@ export type ContactMessage = {
   name: string;
   email: string;
   organization: string;
-  topic: (typeof MESSAGE_TOPICS)[number];
+  /** 'Sponsorship' only on rows saved before the topic was renamed; read it through messageTopic(). */
+  topic: MessageTopic | 'Sponsorship';
   message: string;
   createdAt: string;
   readAt: string | null;
@@ -65,6 +69,11 @@ export type UploadItem = {
   height: number | null;
   created_at: string;
 };
+
+/** Older messages can still say 'Sponsorship'; they show and filter as Partnership. */
+export function messageTopic(message: Pick<ContactMessage, 'topic'>): MessageTopic {
+  return message.topic === 'Sponsorship' ? 'Partnership' : message.topic;
+}
 
 export function formatDateTime(iso: string | null) {
   if (!iso) return 'Never';

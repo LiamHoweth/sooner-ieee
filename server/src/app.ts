@@ -134,7 +134,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     return fileName ? `${config.publicApiUrl}/uploads/${fileName}` : '';
   };
 
-  // Who hears about new sponsor applications and contact messages: NOTIFY_EMAILS, which
+  // Who hears about new partnership inquiries and contact messages: NOTIFY_EMAILS, which
   // defaults to the chapter inbox (ieee@ou.edu).
   const alertRecipients = () => config.notifyEmails;
 
@@ -233,9 +233,10 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     });
   });
 
+  // The partnership form. Route and table keep the old "sponsor" names so cached forms still work.
   app.post('/api/sponsor-applications', bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
     if (!allow(db, `apply:${clientIp(c)}`, 5, 3600)) {
-      return c.json({ error: 'Too many applications from this connection. Email ieee@ou.edu instead.' }, 429);
+      return c.json({ error: 'Too many inquiries from this connection. Email ieee@ou.edu instead.' }, 429);
     }
     const parsed = await parse(c, applicationSchema);
     if ('error' in parsed) return parsed.error;
@@ -243,9 +244,10 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     if (input.fax) return c.json({ ok: true }); // honeypot: pretend success, store nothing
     const id = saveApplication(db, input);
     sendAlert(
-      `New sponsor application: ${input.organization}`,
-      `${input.contactName} <${input.email}> from ${input.organization} applied to sponsor IEEE Sooners.\n\n` +
-        `Interests: ${input.interests.join(', ') || 'not specified'}\nLevel: ${input.budget || 'not specified'}\n` +
+      `New partnership inquiry: ${input.organization}`,
+      `${input.contactName} <${input.email}> from ${input.organization} sent a partnership inquiry to IEEE Sooners.\n\n` +
+        // Only a cached copy of the old form still sends a level.
+        `Interests: ${input.interests.join(', ') || 'not specified'}\n${input.budget ? `Level: ${input.budget}\n` : ''}` +
         `Timeline: ${input.timeline || 'not specified'}\n\n${input.message}\n\nReview it in the admin area: ${config.adminUrl}`,
       input.email,
     );
@@ -565,7 +567,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     return c.json({ ok: true });
   });
 
-  // ---------------------------------------------------- sponsor applications
+  // ------------------------------- partnership inquiries (sponsor_applications)
   app.get('/api/admin/sponsor-applications', (c) => c.json({ applications: listApplications(db) }));
 
   // The CSV is a bulk copy of contact details, so (like the JSON export) it's owner-only.
@@ -574,7 +576,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     if (denied) return denied;
     audit(db, c.get('admin').id, 'applications-exported');
     c.header('Content-Type', 'text/csv; charset=utf-8');
-    c.header('Content-Disposition', `attachment; filename="sponsor-applications-${now().slice(0, 10)}.csv"`);
+    c.header('Content-Disposition', `attachment; filename="partnership-inquiries-${now().slice(0, 10)}.csv"`);
     return c.body(applicationsCsv(db));
   });
 
@@ -582,7 +584,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     const parsed = await parse(c, applicationUpdateSchema);
     if ('error' in parsed) return parsed.error;
     const updated = updateApplication(db, Number(c.req.param('id')), parsed.data);
-    if (!updated) return c.json({ error: 'Application not found.' }, 404);
+    if (!updated) return c.json({ error: 'Inquiry not found.' }, 404);
     audit(db, c.get('admin').id, 'application-updated', c.req.param('id'));
     return c.json({ application: updated });
   });
@@ -590,7 +592,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
   app.delete('/api/admin/sponsor-applications/:id', (c) => {
     const denied = ownerOnly(c);
     if (denied) return denied;
-    if (!deleteApplication(db, Number(c.req.param('id')))) return c.json({ error: 'Application not found.' }, 404);
+    if (!deleteApplication(db, Number(c.req.param('id')))) return c.json({ error: 'Inquiry not found.' }, 404);
     audit(db, c.get('admin').id, 'application-deleted', c.req.param('id'));
     return c.json({ ok: true });
   });
@@ -619,7 +621,7 @@ export function createApp({ db, config, mailer }: { db: Db; config: Config; mail
     return c.json({ ok: true });
   });
 
-  // Badge numbers for the dashboard nav: unread open messages and sponsor applications still marked new.
+  // Badge numbers for the dashboard nav: unread open messages and partnership inquiries still marked new.
   app.get('/api/admin/inbox/counts', (c) =>
     c.json({
       messages: unreadMessages(db),

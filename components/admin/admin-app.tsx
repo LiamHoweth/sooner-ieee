@@ -78,7 +78,7 @@ export function AdminApp() {
     };
   }, [hasSession, sessionChecked]);
 
-  // Unread messages + new sponsor applications for the nav badge.
+  // Unread messages + new partnership inquiries for the nav badge.
   const signedInId = admin?.id;
   const refreshCounts = useCallback(() => {
     api<InboxCounts>('/api/admin/inbox/counts', { auth: true })
